@@ -32,6 +32,9 @@ behind an HTTPS reverse proxy and set `BABYBUDDY_ALLOWED_HOSTS` and
 Keep the service on a trusted network. See the [environment example](.env.example)
 for the port and time zone settings.
 
+You can also start with the prebuilt Linux/AMD64 image and skip the Docker build.
+See the [release downloads and instructions](https://github.com/ChaliSo/homelab-baby-console/releases).
+
 ## Back up your data
 
 The `babybuddy-data` Docker volume holds the SQLite database and uploaded
