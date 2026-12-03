@@ -1,0 +1,182 @@
+<dialog
+  class="quick-record-dialog quick-record-dialog--solid"
+  data-quick-record-dialog="solid_food"
+  aria-labelledby="quick-record-solid-food-title"
+>
+  <form method="post" action="{% url 'dashboard:dashboard-quick-record' object.slug %}" data-quick-record-form>
+    {% csrf_token %}
+    <input type="hidden" name="record_type" value="solid_food" />
+    {% if solid_food_return_to %}
+    <input type="hidden" name="return_to" value="{{ solid_food_return_to }}" />
+    {% endif %}
+    <header class="quick-record-dialog__header">
+      <div>
+        <span class="quick-record-dialog__eyebrow">一餐 · 多种食材</span>
+        <h2 id="quick-record-solid-food-title">记录辅食</h2>
+        <p>粥水与米糊可以一起选，会保存为同一餐。</p>
+      </div>
+      <button
+        type="button"
+        class="quick-record-dialog__close"
+        data-quick-record-close
+        aria-label="关闭"
+      >
+        ×
+      </button>
+    </header>
+    <div class="quick-record-dialog__body">
+      <p
+        class="quick-record-error"
+        data-quick-record-error
+        role="alert"
+        tabindex="-1"
+        hidden
+      ></p>
+      <div class="solid-food-selection" aria-live="polite">
+        <span>本餐搭配</span>
+        <strong data-food-selection-summary>尚未选择食材</strong>
+        <small>可跨分类多选，所有食材归在一条用餐记录内</small>
+      </div>
+      <div class="solid-food-groups">
+        <fieldset>
+          <legend>蔬菜</legend>
+          <div class="food-choice-grid">
+            {% for food in food_catalog_groups.vegetable %}
+            <label>
+              <input
+                type="checkbox"
+                name="item_ids"
+                value="{{ food.id }}"
+                data-food-name="{{ food.name }}"
+              />
+              <span>{{ food.name }}</span>
+            </label>
+            {% empty %}
+            <small>暂无常用食材</small>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>肉蛋鱼</legend>
+          <div class="food-choice-grid">
+            {% for food in food_catalog_groups.protein %}
+            <label>
+              <input
+                type="checkbox"
+                name="item_ids"
+                value="{{ food.id }}"
+                data-food-name="{{ food.name }}"
+              />
+              <span>{{ food.name }}</span>
+            </label>
+            {% empty %}
+            <small>暂无常用食材</small>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>主食</legend>
+          <div class="food-choice-grid">
+            {% for food in food_catalog_groups.staple %}
+            <label>
+              <input
+                type="checkbox"
+                name="item_ids"
+                value="{{ food.id }}"
+                data-food-name="{{ food.name }}"
+              />
+              <span>{{ food.name }}</span>
+            </label>
+            {% empty %}
+            <small>暂无常用食材</small>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>水果</legend>
+          <div class="food-choice-grid">
+            {% for food in food_catalog_groups.fruit %}
+            <label>
+              <input
+                type="checkbox"
+                name="item_ids"
+                value="{{ food.id }}"
+                data-food-name="{{ food.name }}"
+              />
+              <span>{{ food.name }}</span>
+            </label>
+            {% empty %}
+            <small>暂无常用食材</small>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>其他</legend>
+          <div class="food-choice-grid">
+            {% for food in food_catalog_groups.other %}
+            <label>
+              <input
+                type="checkbox"
+                name="item_ids"
+                value="{{ food.id }}"
+                data-food-name="{{ food.name }}"
+              />
+              <span>{{ food.name }}</span>
+            </label>
+            {% empty %}
+            <small>暂无常用食材</small>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </div>
+      <section class="solid-food-add" aria-labelledby="solid-food-add-title">
+        <div>
+          <strong id="solid-food-add-title">没有找到？新增食材</strong>
+          <small>多个名称可用“、”分隔</small>
+        </div>
+        <input
+          name="new_food_names"
+          maxlength="500"
+          placeholder="例如：粥水、米糊"
+          aria-label="新增食材名称"
+        />
+        <select name="new_food_category" aria-label="新增食材分类">
+          <option value="staple">主食</option>
+          <option value="vegetable">蔬菜</option>
+          <option value="protein">肉蛋鱼</option>
+          <option value="fruit">水果</option>
+          <option value="other">其他</option>
+        </select>
+      </section>
+      <div class="quick-record-split">
+        <label
+          >本餐总量
+          <span class="quick-record-input-unit">
+            <input
+              name="total_amount_g"
+              inputmode="decimal"
+              required
+              aria-describedby="solid-food-amount-hint"
+            />
+            <span>g</span>
+          </span>
+          <small id="solid-food-amount-hint"
+            >填写整餐合计，不必拆分到每种食材</small
+          >
+        </label>
+        <label
+          >时间
+          <input
+            type="datetime-local"
+            name="time"
+            value="{{ quick_record_default_time }}"
+          />
+          <small>账户时区 {{ quick_record_timezone }}</small>
+        </label>
+      </div>
+    </div>
+    <footer class="quick-record-dialog__footer">
+      <button class="quick-record-submit" type="submit">保存这一餐</button>
+    </footer>
+  </form>
+</dialog>

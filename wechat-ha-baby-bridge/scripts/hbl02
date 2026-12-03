@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+compose_file="${project_root}/deploy/docker/docker-compose.hbl02.yml"
+compose=(docker compose --file "${compose_file}" --profile hbl02)
+
+case "${1:-}" in
+  up)
+    "${compose[@]}" up --detach --build --wait
+    ;;
+  smoke)
+    export HBL02_RUN_ID
+    HBL02_RUN_ID="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
+    python3 "${project_root}/scripts/hbl02_smoke.py" baseline
+    "${compose[@]}" exec --no-TTY weixin-ha-bridge \
+      .venv/bin/python scripts/hbl02_adapter_contracts.py
+
+    durable_output="$(python3 "${project_root}/scripts/hbl02_smoke.py" durable-write)"
+    echo "${durable_output}"
+    durable_feeding_id="${durable_output##*=}"
+    cleanup_durable() {
+      python3 "${project_root}/scripts/hbl02_smoke.py" cleanup-feeding \
+        "${durable_feeding_id}" >/dev/null 2>&1 || true
+    }
+    trap cleanup_durable EXIT
+    router_revision_before="$(python3 "${project_root}/scripts/hbl02_smoke.py" router-revision)"
+    "${compose[@]}" restart weixin-ha-bridge
+    router_revision_after="$(python3 "${project_root}/scripts/hbl02_smoke.py" router-revision)"
+    if [[ "${router_revision_before}" != "${router_revision_after}" ]]; then
+      echo "router revision changed across Bridge restart" >&2
+      exit 1
+    fi
+    echo "HBL03_ROUTER_REVISION_RESTART=ok revision=${router_revision_after}"
+    python3 "${project_root}/scripts/hbl02_smoke.py" durable-repeat "${durable_feeding_id}"
+    trap - EXIT
+
+    restored=0
+    restore_babybuddy() {
+      if [[ "${restored}" -eq 0 ]]; then
+        "${compose[@]}" start babybuddy >/dev/null
+        restored=1
+      fi
+    }
+    trap restore_babybuddy EXIT
+    "${compose[@]}" stop babybuddy
+    "${compose[@]}" restart weixin-ha-bridge
+    python3 "${project_root}/scripts/hbl02_smoke.py" router-lkg "${router_revision_after}"
+    python3 "${project_root}/scripts/hbl02_smoke.py" offline
+    restore_babybuddy
+    python3 "${project_root}/scripts/hbl02_smoke.py" recovered
+    trap - EXIT
+    ;;
+  stop)
+    "${compose[@]}" stop
+    ;;
+  clean)
+    "${compose[@]}" down --volumes --remove-orphans
+    ;;
+  *)
+    echo "usage: $0 {up|smoke|stop|clean}" >&2
+    exit 2
+    ;;
+esac

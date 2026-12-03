@@ -1,0 +1,20 @@
+<dialog class="night-sheet" data-night-sheet="feeding">
+    <form method="dialog" class="night-sheet__body" data-night-form="feeding">
+        <button class="night-sheet__close" value="cancel" aria-label="关闭">×</button>
+        <h2>记录迷糊奶</h2>
+        <div class="night-sheet__amounts" data-amount-options>
+            <button type="button" data-amount="150">150</button><button type="button" data-amount="160">160</button><button type="button" data-amount="170">170</button><button type="button" data-amount="180">180</button><button type="button" data-amount="190">190</button><button type="button" data-amount="200">200</button><button type="button" data-amount="210">210</button>
+        </div>
+        <label>奶量 <input name="amount" inputmode="decimal" placeholder="180" required> ml</label>
+        <button class="night-sheet__submit" value="default">保存</button>
+    </form>
+</dialog>
+<dialog class="night-sheet" data-night-sheet="diaper">
+    <form method="dialog" class="night-sheet__body" data-night-form="diaper">
+        <button class="night-sheet__close" value="cancel" aria-label="关闭">×</button>
+        <h2>记录换尿片</h2>
+        <div class="night-sheet__choices">
+            <button type="button" data-diaper="wet">湿尿片</button><button type="button" data-diaper="solid">排便</button><button type="button" data-diaper="mixed">湿尿片 + 排便</button>
+        </div>
+    </form>
+</dialog>

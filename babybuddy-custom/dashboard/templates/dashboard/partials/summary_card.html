@@ -1,0 +1,4 @@
+<article class="dashboard-summary-card dashboard-summary-card--{{ card.kind }}">
+    <div class="dashboard-summary-label"><span class="dashboard-summary-dot" aria-hidden="true"></span>{{ card.title }}</div>
+    <div class="dashboard-summary-value{% if card.is_empty %} dashboard-summary-value--empty{% endif %}">{{ card.value }}{% if card.unit %}<span>{{ card.unit }}</span>{% endif %}</div>
+</article>

@@ -1,0 +1,42 @@
+{% extends 'babybuddy/page.html' %}
+{% block title %}照片回忆{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item">设置</li><li class="breadcrumb-item active">照片回忆</li>{% endblock %}
+{% block content %}
+<main class="memory-manager">
+    <header class="memory-manager__header">
+        <div><p>家庭相册</p><h1>照片回忆</h1><span>上传后会显示在宝宝控制台的照片页面，也可以继续使用宝宝资料里的头像。</span></div>
+        <a class="btn btn-outline-secondary" href="{% url 'dashboard:dashboard' %}#memory-screen">回到控制台</a>
+    </header>
+    <section class="memory-manager__panel">
+        <h2>添加一张照片</h2>
+        <form method="post" enctype="multipart/form-data" class="memory-manager__form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small class="form-text text-muted">{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">上传并启用</button>
+        </form>
+    </section>
+    <section class="memory-manager__panel">
+        <h2>已加入的照片</h2>
+        {% if photos %}
+            <div class="memory-manager__grid">
+                {% for photo in photos %}
+                    <figure class="memory-manager__photo{% if not photo.is_active %} is-disabled{% endif %}">
+                        <img src="{% url 'control_tower:family-media' path=photo.image.name %}" alt="{{ photo.caption|default:photo.baby }}">
+                        <figcaption><strong>{{ photo.baby }}</strong><span>{{ photo.caption|default:"未填写说明" }}</span>{% if not photo.is_active %}<small>未启用</small>{% endif %}</figcaption>
+                    </figure>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted">还没有上传的相册照片。宝宝资料中的头像仍会作为回忆页的备用照片显示。</p>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

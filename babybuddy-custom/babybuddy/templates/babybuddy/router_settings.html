@@ -1,0 +1,375 @@
+{% extends 'babybuddy/page.html' %}
+{% block title %}消息与助手{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item">设置</li><li class="breadcrumb-item active">消息与助手</li>{% endblock %}
+{% block content %}
+<main class="settings-workspace router-settings">
+  <aside class="settings-workspace__nav" aria-label="消息与助手设置导航">
+    <div><p>家庭设置</p><h1>消息与助手</h1></div>
+    <nav>
+      <a href="#overview" class="is-active"><i class="icon-ok" aria-hidden="true"></i>使用状态</a>
+      <a href="#channels"><i class="icon-source" aria-hidden="true"></i>消息来源</a>
+      <a href="#agents"><i class="icon-user" aria-hidden="true"></i>家庭助手</a>
+      <a href="#rules"><i class="icon-timeline" aria-hidden="true"></i>自动处理</a>
+      <a href="#advanced"><i class="icon-settings" aria-hidden="true"></i>高级设置</a>
+    </nav>
+  </aside>
+
+  <div class="settings-workspace__content">
+    {% if router_error %}
+    <div class="alert alert-danger" role="alert">{{ router_error }}</div>
+    {% endif %}
+
+    <section id="overview" class="settings-panel router-overview">
+      <div>
+        <p>消息与助手</p>
+        <h2>让家庭消息自动变成记录</h2>
+        <span>在这里连接消息来源、控制家庭助手权限，并决定常用文字如何处理。</span>
+      </div>
+      <div class="router-live-status{% if router_is_live %} is-live{% endif %}">
+        <i class="{% if live_bridge.available and live_bridge.ready %}icon-ok{% else %}icon-info{% endif %}" aria-hidden="true"></i>
+        <div>
+          <strong>
+            {% if live_bridge.available and live_bridge.ready %}
+              消息桥运行正常
+            {% elif live_bridge.available %}
+              消息桥需要检查
+            {% else %}
+              无法读取消息桥
+            {% endif %}
+          </strong>
+          <small>
+            {% if live_bridge.available %}
+              当前通道：{{ live_bridge.channel.kind|default:"未配置" }} · 助手：{{ live_bridge.agent.provider|default:"未配置" }}
+            {% else %}
+              {{ live_bridge.error }}
+            {% endif %}
+          </small>
+        </div>
+      </div>
+    </section>
+
+    <section id="channels" class="settings-panel router-section">
+      <header>
+        <p>消息来源</p>
+        <h2>宝宝记录从哪里发来？</h2>
+        <span>这里保存真实连接参数。密钥只传给消息桥并加密保存，页面不会回显。</span>
+      </header>
+
+      <div class="router-item-list">
+        <article class="router-item-card">
+          <div class="router-item-card__identity">
+            <i class="icon-source" aria-hidden="true"></i>
+            <div>
+              <strong>当前运行：{{ live_bridge.channel.kind|default:"未连接" }}</strong>
+              <small>
+                {% if live_bridge.channel_extension.health == "healthy" %}连接正常
+                {% elif live_bridge.channel_extension.health %}{{ live_bridge.channel_extension.health }} · {{ live_bridge.channel_extension.detail }}
+                {% else %}尚未取得运行状态{% endif %}
+              </small>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <details class="router-add-panel" {% if live_bridge.channel.kind == "telegram" %}open{% endif %}>
+        <summary><i class="icon-source" aria-hidden="true"></i>Telegram Bot</summary>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="runtime_channel" value="telegram">
+          <label>Bot Token
+            <input name="telegram_bot_token" type="password" autocomplete="new-password" placeholder="{% if live_bridge.channel.telegram_bot_token_set %}已配置；留空保持不变{% else %}从 BotFather 获取，必填{% endif %}">
+            <small>Telegram Bot API 只需要 Bot Token，不需要 Client ID。用户 ID 会在首次私聊后识别。</small>
+          </label>
+          <label>API 地址
+            <input name="telegram_api_base_url" type="url" value="{{ live_bridge.channel.telegram_api_base_url|default:'https://api.telegram.org' }}" required>
+          </label>
+          <button class="btn btn-primary" name="action" value="bridge_channel_apply">保存并应用 Telegram</button>
+        </form>
+      </details>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-source" aria-hidden="true"></i>微信（iLink 扫码）</summary>
+        {% if ilink_qr %}
+          <div class="text-center">
+            <img src="{{ ilink_qr.url }}" alt="微信连接二维码" style="max-width:280px;width:100%;background:#fff;padding:12px;border-radius:12px">
+            <p>状态：{{ ilink_qr.status }}</p>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="qrcode_url" value="{{ ilink_qr.url }}">
+              <button class="btn btn-primary" name="action" value="bridge_ilink_qr_status">我已扫码，检查结果</button>
+            </form>
+          </div>
+        {% else %}
+          <p>点击后生成一次性二维码；用需要接收家庭消息的微信扫码并确认。</p>
+          <form method="post">
+            {% csrf_token %}
+            <button class="btn btn-primary" name="action" value="bridge_ilink_qr_start">打开微信二维码</button>
+          </form>
+        {% endif %}
+      </details>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-source" aria-hidden="true"></i>飞书应用</summary>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="runtime_channel" value="feishu">
+          <label>App ID<input name="feishu_app_id" value="" placeholder="{% if live_bridge.channel.feishu_app_id_set %}已配置；留空保持不变{% else %}必填{% endif %}"></label>
+          <label>App Secret<input name="feishu_app_secret" type="password" autocomplete="new-password" placeholder="{% if live_bridge.channel.feishu_app_secret_set %}已配置；留空保持不变{% else %}必填{% endif %}"></label>
+          <label>Verification Token<input name="feishu_verification_token" type="password" autocomplete="new-password" placeholder="{% if live_bridge.channel.feishu_verification_token_set %}已配置；留空保持不变{% else %}必填{% endif %}"></label>
+          <label>开放平台地址<input name="feishu_base_url" type="url" value="{{ live_bridge.channel.feishu_base_url|default:'https://open.feishu.cn' }}" required></label>
+          <button class="btn btn-primary" name="action" value="bridge_channel_apply">保存并应用飞书</button>
+        </form>
+      </details>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-settings" aria-hidden="true"></i>消息路由标签（高级）</summary>
+        <p class="text-muted"><code>primary</code> 只是旧的逻辑标签，不代表 Telegram 连接；真实连接以上方“当前运行”为准。</p>
+      <div class="router-item-list">
+        {% for channel in router_config.draft_payload.channels %}
+        <form method="post" class="router-item-card">
+          {% csrf_token %}
+          <input type="hidden" name="item_name" value="{{ channel.name }}">
+          <div class="router-item-card__identity">
+            <i class="icon-source" aria-hidden="true"></i>
+            <div><strong>{{ channel.name }}</strong><small>消息来源</small></div>
+          </div>
+          <label>
+            <span>连接方式</span>
+            <select name="kind">
+              {% for value, label in channel_choices %}
+              <option value="{{ value }}" {% if channel.kind == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="router-switch">
+            <input type="checkbox" name="enabled" {% if channel.enabled %}checked{% endif %}>
+            <span>接收消息</span>
+          </label>
+          <div class="router-item-card__actions">
+            <button class="btn btn-primary" name="action" value="channel_update">保存</button>
+            <button class="btn btn-link" name="action" value="channel_remove" formnovalidate>移除</button>
+          </div>
+        </form>
+        {% empty %}
+        <div class="router-empty">还没有消息来源。</div>
+        {% endfor %}
+      </div>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-add" aria-hidden="true"></i>添加路由标签</summary>
+        <form method="post">
+          {% csrf_token %}
+          <label>显示名称<input name="name" maxlength="64" placeholder="例如：家庭微信" required></label>
+          <label>连接方式
+            <select name="kind">
+              {% for value, label in channel_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="router-switch"><input type="checkbox" name="enabled" checked><span>添加后立即接收</span></label>
+          <button class="btn btn-primary" name="action" value="channel_add">添加路由标签</button>
+        </form>
+      </details>
+      </details>
+    </section>
+
+    <section id="agents" class="settings-panel router-section">
+      <header>
+        <p>家庭助手</p>
+        <h2>哪些助手可以处理家庭消息？</h2>
+        <span>这里配置助手运行地址和访问令牌；保存后消息桥会重启并实际切换。</span>
+      </header>
+
+      <form method="post" class="router-item-card">
+        {% csrf_token %}
+        <div class="router-item-card__identity">
+          <i class="icon-user" aria-hidden="true"></i>
+          <div>
+            <strong>当前运行：{{ live_bridge.agent.provider|default:"未连接" }}</strong>
+            <small>
+              {% if live_bridge.agent.runner_reachable %}Runner 已连接
+              {% elif live_bridge.agent_extension.health == "healthy" %}连接正常
+              {% elif live_bridge.agent_extension.health %}{{ live_bridge.agent_extension.health }} · {{ live_bridge.agent_extension.detail }}
+              {% else %}尚未取得运行状态{% endif %}
+            </small>
+          </div>
+        </div>
+        <label>助手类型
+          <select name="runtime_agent">
+            <option value="antigravity" {% if live_bridge.agent.provider == "antigravity" %}selected{% endif %}>Antigravity CLI</option>
+            <option value="openclaw" {% if live_bridge.agent.provider == "openclaw" %}selected{% endif %}>OpenClaw</option>
+            <option value="hermes" {% if live_bridge.agent.provider == "hermes" %}selected{% endif %}>Hermes</option>
+            <option value="disabled" {% if live_bridge.agent.provider == "disabled" %}selected{% endif %}>不连接助手</option>
+          </select>
+        </label>
+        <label>Runner 地址
+          <input name="agent_runner_url" type="url" value="{{ live_bridge.agent.runner_url|default:'' }}" placeholder="例如：http://agent-runner:8090">
+        </label>
+        <label>访问令牌
+          <input name="agent_runner_token" type="password" autocomplete="new-password" placeholder="{% if live_bridge.agent.runner_token_set %}已配置；留空保持不变{% else %}启用助手时必填{% endif %}">
+        </label>
+        <button class="btn btn-primary" name="action" value="bridge_agent_apply">保存并应用助手</button>
+      </form>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-settings" aria-hidden="true"></i>助手路由标签（高级）</summary>
+      <div class="router-item-list">
+        {% for agent in router_config.draft_payload.agents %}
+        <form method="post" class="router-item-card">
+          {% csrf_token %}
+          <input type="hidden" name="item_name" value="{{ agent.name }}">
+          <div class="router-item-card__identity">
+            <i class="icon-user" aria-hidden="true"></i>
+            <div><strong>{{ agent.name }}</strong><small>家庭助手</small></div>
+          </div>
+          <label>
+            <span>助手类型</span>
+            <select name="provider">
+              {% for value, label in agent_choices %}
+              <option value="{{ value }}" {% if agent.provider == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="router-switch">
+            <input type="checkbox" name="enabled" {% if agent.enabled %}checked{% endif %}>
+            <span>允许使用</span>
+          </label>
+          <div class="router-item-card__actions">
+            <button class="btn btn-primary" name="action" value="agent_update">保存授权</button>
+            <button class="btn btn-link" name="action" value="agent_remove" formnovalidate>移除</button>
+          </div>
+        </form>
+        {% empty %}
+        <div class="router-empty">还没有家庭助手。</div>
+        {% endfor %}
+      </div>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-add" aria-hidden="true"></i>添加家庭助手</summary>
+        <form method="post">
+          {% csrf_token %}
+          <label>显示名称<input name="name" maxlength="64" placeholder="例如：育儿问答助手" required></label>
+          <label>助手类型
+            <select name="provider">
+              {% for value, label in agent_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="router-switch"><input type="checkbox" name="enabled"><span>添加后立即允许使用</span></label>
+          <button class="btn btn-primary" name="action" value="agent_add">添加路由标签</button>
+        </form>
+      </details>
+      </details>
+    </section>
+
+    <section id="rules" class="settings-panel router-section">
+      <header>
+        <p>自动处理</p>
+        <h2>收到这些话时，要做什么？</h2>
+        <span>例如收到“奶 180”，系统可以直接进入喂奶记录流程。</span>
+      </header>
+
+      <div class="router-rule-list">
+        {% for route in router_config.draft_payload.routes %}
+        <form method="post" class="router-rule-card">
+          {% csrf_token %}
+          <input type="hidden" name="item_name" value="{{ route.name }}">
+          <label>识别文字<input name="pattern" value="{{ route.pattern }}" maxlength="128" required></label>
+          <label>识别方式
+            <select name="match_type">
+              {% for value, label in match_choices %}
+              <option value="{{ value }}" {% if route.match_type == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>处理方式
+            <select name="target">
+              {% for value, label in target_choices %}
+              <option value="{{ value }}" {% if route.target == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="router-switch"><input type="checkbox" name="enabled" {% if route.enabled %}checked{% endif %}><span>启用</span></label>
+          <div class="router-item-card__actions">
+            <button class="btn btn-primary" name="action" value="route_update">保存</button>
+            <button class="btn btn-link" name="action" value="route_remove" formnovalidate>移除</button>
+          </div>
+        </form>
+        {% empty %}<div class="router-empty">还没有自动处理规则。</div>{% endfor %}
+      </div>
+
+      <details class="router-add-panel">
+        <summary><i class="icon-add" aria-hidden="true"></i>添加自动处理规则</summary>
+        <form method="post" class="router-add-rule">
+          {% csrf_token %}
+          <label>识别文字<input name="pattern" maxlength="128" placeholder="例如：今天奶量" required></label>
+          <label>识别方式
+            <select name="match_type">{% for value, label in match_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+          </label>
+          <label>处理方式
+            <select name="target">{% for value, label in target_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+          </label>
+          <label class="router-switch"><input type="checkbox" name="enabled" checked><span>立即启用</span></label>
+          <button class="btn btn-primary" name="action" value="route_add">添加并应用</button>
+        </form>
+      </details>
+
+      <form method="post" class="router-simulator">
+        {% csrf_token %}
+        <label for="simulation-text"><strong>试一句话</strong><small>不会真的写入记录，只检查会交给哪条规则。</small></label>
+        <div class="input-group">
+          <input id="simulation-text" class="form-control" name="simulation_text" value="{{ simulation_text }}" placeholder="例如：今天奶量">
+          <button class="btn btn-outline-primary" name="action" value="simulate_simple">测试</button>
+        </div>
+        {% if simulation_result %}
+        <div class="router-simulation-result">
+          {% if simulation_result.matched %}
+            已找到处理方式：{{ simulation_result.target }}
+          {% else %}
+            暂时没有规则能处理这句话。
+          {% endif %}
+        </div>
+        {% endif %}
+      </form>
+    </section>
+
+    <section id="advanced" class="settings-panel router-advanced">
+      <details>
+        <summary>
+          <span><strong>高级设置与历史版本</strong><small>一般不需要打开；供维护人员排查和恢复使用。</small></span>
+          <i class="icon-angle-down" aria-hidden="true"></i>
+        </summary>
+        <div class="router-advanced__body">
+          <form method="post">
+            {% csrf_token %}
+            <label for="draft-payload"><strong>原始配置</strong></label>
+            <textarea id="draft-payload" name="draft_payload" rows="18" class="form-control" spellcheck="false">{{ draft_json }}</textarea>
+            <div class="mt-3 d-flex gap-2 flex-wrap">
+              <button class="btn btn-secondary" name="action" value="save">仅保存草稿</button>
+              <button class="btn btn-primary" name="action" value="publish">检查并应用</button>
+            </div>
+          </form>
+
+          <details class="router-history">
+            <summary>查看修改记录与恢复点</summary>
+            <p>当前版本：{% if published_revision %}{{ published_revision.number }}{% else %}尚未启用{% endif %}</p>
+            <pre>{{ diff|default:"当前设置没有未应用的修改。" }}</pre>
+            <div class="table-responsive">
+              <table class="table">
+                <thead><tr><th>版本</th><th>修改人</th><th>时间</th><th></th></tr></thead>
+                <tbody>
+                {% for revision in revisions %}
+                <tr>
+                  <td>{{ revision.number }}{% if published_revision.id == revision.id %} · 当前{% endif %}</td>
+                  <td>{{ revision.created_by }}</td><td>{{ revision.created_at }}</td>
+                  <td>{% if published_revision.id != revision.id %}<form method="post">{% csrf_token %}<input type="hidden" name="revision_id" value="{{ revision.id }}"><button class="btn btn-sm btn-outline-secondary" name="action" value="rollback">恢复</button></form>{% endif %}</td>
+                </tr>
+                {% empty %}<tr><td colspan="4">还没有历史版本。</td></tr>{% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,384 @@
+{% extends 'babybuddy/page.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Dashboard" %} - {{ dashboard_display_name }}{% endblock %}
+{% block breadcrumb_nav %}{% endblock %}
+{% block content %}
+    <main id="dashboard-pages" class="dashboard-pages">
+    <form id="control-tower-csrf" class="d-none">{% csrf_token %}</form>
+    <section id="control-screen" class="dashboard-screen control-screen">
+    <div id="dashboard-control-tower" class="baby-control-tower" data-child-id="{{ object.pk }}" data-child-slug="{{ object.slug }}">
+        <header class="dashboard-topbar">
+            <div>
+                <h1>{{ dashboard_display_name }}</h1>
+                <p>概览 · {% now "n月j日" %}</p>
+            </div>
+            <div class="dashboard-topbar-actions">
+                <div class="dashboard-theme-status" aria-label="外观会按时间自动切换">
+                    <span class="dashboard-theme-status__sun" aria-hidden="true">☀</span>
+                    <span class="dashboard-theme-status__moon" aria-hidden="true">☾</span>
+                    <span class="dashboard-theme-status__day">自动 · 日间</span>
+                    <span class="dashboard-theme-status__night">自动 · 夜间</span>
+                </div>
+                {% if control_tower.sleep.active %}
+                    <button class="dashboard-sleep-start" type="button" data-sleep-open>查看睡眠</button>
+                {% else %}
+                    <button class="dashboard-sleep-start" type="button" data-sleep-start>开始睡眠</button>
+                {% endif %}
+            </div>
+        </header>
+        <div class="dashboard-layout">
+            <section class="dashboard-main-panel" aria-label="{% trans 'Baby overview' %}">
+                <section class="dashboard-section dashboard-section--status">
+                    <div class="dashboard-section-heading"><h2>当前状态</h2></div>
+                    <div class="dashboard-status-grid">
+                        {% for card in dashboard_status_cards %}{% include "dashboard/partials/status_card.html" %}{% endfor %}
+                    </div>
+                </section>
+                <section class="dashboard-section dashboard-section--summary">
+                    <div class="dashboard-section-heading"><h2>今日汇总</h2></div>
+                    <div class="dashboard-summary-grid">
+                        {% for card in dashboard_summary_cards %}{% include "dashboard/partials/summary_card.html" %}{% endfor %}
+                    </div>
+                </section>
+                <section class="dashboard-section dashboard-section--memory" aria-label="宝宝回忆">
+                    {% if memory_photos %}
+                        <div class="dashboard-memory-strip" data-memory-strip>
+                            {% for photo in memory_photos %}
+                                <figure class="dashboard-memory-slide{% if forloop.first %} is-active{% endif %}" data-memory-slide{% if not forloop.first %} aria-hidden="true"{% endif %}>
+                                    <img src="{{ photo.url }}" alt="{{ dashboard_display_name }} 的照片">
+                                </figure>
+                            {% endfor %}
+                            <div class="dashboard-memory-wash" aria-hidden="true"></div>
+                            <div class="dashboard-memory-copy">
+                                <strong>今日回忆</strong>
+                                <span>把这一刻，轻轻收进成长里</span>
+                            </div>
+                            {% if memory_photos|length > 1 %}
+                                <div class="dashboard-memory-dots" aria-label="照片切换">
+                                    {% for photo in memory_photos %}<button class="{% if forloop.first %}is-active{% endif %}" type="button" data-memory-dot aria-label="显示第 {{ forloop.counter }} 张照片"></button>{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="dashboard-memory-strip dashboard-memory-strip--empty">
+                            <img class="dashboard-memory-empty-art"
+                                 src="{% static 'babybuddy/img/dashboard/memory-empty-v1.png' %}"
+                                 alt=""
+                                 aria-hidden="true">
+                            <div class="dashboard-memory-empty-copy">
+                                <strong>还没有照片</strong>
+                                <span>记录宝宝的每一个瞬间，<br>珍藏成长的美好回忆。</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </section>
+                <section class="dashboard-section dashboard-section--actions" aria-label="快捷记录">
+                    <div class="dashboard-section-heading"><h2>快捷记录</h2></div>
+                    <div class="dashboard-quick-actions">
+                        {% for action in quick_actions_display %}{% include "dashboard/partials/quick_action.html" %}{% endfor %}
+                    </div>
+                </section>
+            </section>
+            {% include "dashboard/today_timeline.html" %}
+        </div>
+        {% include "dashboard/partials/quick_record_dialogs.html" %}
+        <div class="dashboard-toast" data-dashboard-toast role="status" aria-live="polite" hidden>
+            <span data-dashboard-toast-message></span>
+            <button type="button" data-dashboard-toast-undo hidden>撤销</button>
+        </div>
+    </div></section>
+    {% if control_tower.sleep.active %}
+        <section id="sleep-screen" class="dashboard-screen sleep-screen">{% include "control_tower/partials/sleep_focus.html" %}</section>
+    {% endif %}
+    <section id="memory-screen" class="dashboard-screen memory-screen">{% include "control_tower/partials/memory_screen.html" %}</section>
+    <nav class="dashboard-page-dots" aria-label="控制看板页面">
+        <button type="button" class="is-active" data-page-dot data-page-target="control-screen" aria-label="主页"></button>
+        {% if control_tower.sleep.active %}<button type="button" data-page-dot data-page-target="sleep-screen" aria-label="睡眠"></button>{% endif %}
+        <button type="button" data-page-dot data-page-target="memory-screen" aria-label="照片回忆"></button>
+    </nav>
+    </main>
+    {% include "control_tower/partials/night_sheets.html" %}
+    {% include "control_tower/partials/timeline_record_modal.html" %}
+{% endblock %}
+{% block javascript %}
+    <script src="{% static 'babybuddy/js/control_tower_dashboard.js' %}"></script>
+    <script src="{% static 'babybuddy/js/control_tower_sleep_focus_edit.js' %}"></script>
+    <script>
+        document.body.classList.add("dashboard-control-tower-page");
+        (function () {
+            var strip = document.querySelector("[data-memory-strip]");
+            if (!strip || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+            var slides = Array.prototype.slice.call(strip.querySelectorAll("[data-memory-slide]"));
+            var dots = Array.prototype.slice.call(strip.querySelectorAll("[data-memory-dot]"));
+            if (slides.length < 2) return;
+            var active = 0;
+            function show(index) {
+                active = (index + slides.length) % slides.length;
+                slides.forEach(function (slide, position) {
+                    var selected = position === active;
+                    slide.classList.toggle("is-active", selected);
+                    slide.setAttribute("aria-hidden", String(!selected));
+                });
+                dots.forEach(function (dot, position) { dot.classList.toggle("is-active", position === active); });
+            }
+            dots.forEach(function (dot, index) { dot.addEventListener("click", function () { show(index); }); });
+            window.setInterval(function () { show(active + 1); }, 6500);
+        }());
+        (function () {
+            var toast = document.querySelector("[data-dashboard-toast]");
+            var undoTimer;
+            var undoRequest = null;
+
+            function showToast(message, undo) {
+                if (!toast) return;
+                window.clearTimeout(undoTimer);
+                toast.querySelector("[data-dashboard-toast-message]").textContent = message;
+                var undoButton = toast.querySelector("[data-dashboard-toast-undo]");
+                undoRequest = undo || null;
+                undoButton.hidden = !undoRequest;
+                toast.hidden = false;
+                requestAnimationFrame(function () { toast.classList.add("is-visible"); });
+                undoTimer = window.setTimeout(function () {
+                    toast.classList.remove("is-visible");
+                    window.setTimeout(function () { toast.hidden = true; }, 220);
+                }, 5000);
+            }
+
+            function refreshDashboard() {
+                return fetch(window.location.href, {
+                    headers: {"X-Requested-With": "XMLHttpRequest"},
+                    credentials: "same-origin"
+                }).then(function (response) {
+                    if (!response.ok) throw new Error("看板更新失败。");
+                    return response.text();
+                }).then(function (html) {
+                    var page = new DOMParser().parseFromString(html, "text/html");
+                    var nextLayout = page.querySelector(".dashboard-layout");
+                    var currentLayout = document.querySelector(".dashboard-layout");
+                    if (nextLayout && currentLayout) {
+                        nextLayout.classList.add("is-entering");
+                        currentLayout.replaceWith(nextLayout);
+                        requestAnimationFrame(function () {
+                            nextLayout.classList.remove("is-entering");
+                        });
+                    }
+                });
+            }
+
+            function applyPresets(button, dialog) {
+                var form = dialog.querySelector("form");
+                if (!form) return;
+                if (button.dataset.presetAmount && form.elements.amount) {
+                    form.elements.amount.value = button.dataset.presetAmount;
+                    form.querySelectorAll("[data-quick-amount]").forEach(function (option) {
+                        option.setAttribute(
+                            "aria-pressed",
+                            String(option.dataset.quickAmount === button.dataset.presetAmount)
+                        );
+                    });
+                }
+                if (button.dataset.presetFeedingType && form.elements.feeding_type) {
+                    form.elements.feeding_type.value = button.dataset.presetFeedingType;
+                }
+                if (button.dataset.presetName && form.elements.name) {
+                    form.elements.name.value = button.dataset.presetName;
+                }
+                if (button.dataset.presetDiaperType) {
+                    dialog.dataset.presetDiaperType = button.dataset.presetDiaperType;
+                } else {
+                    delete dialog.dataset.presetDiaperType;
+                }
+            }
+
+            document.addEventListener("click", function (event) {
+                var button = event.target.closest("[data-quick-record-open]");
+                if (!button) return;
+                var dialog = document.querySelector(
+                    '[data-quick-record-dialog="' + button.dataset.quickRecordOpen + '"]'
+                );
+                if (!dialog) return;
+                applyPresets(button, dialog);
+                dialog.showModal();
+            });
+
+            document.querySelectorAll("[data-quick-record-close]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    button.closest("dialog").close();
+                });
+            });
+
+            document.querySelectorAll("[data-quick-record-dialog]").forEach(function (dialog) {
+                var startY = null;
+                var distance = 0;
+
+                dialog.addEventListener("click", function (event) {
+                    if (event.target === dialog) dialog.close();
+                });
+
+                dialog.addEventListener("pointerdown", function (event) {
+                    if (
+                        !window.matchMedia("(max-width: 767px) and (pointer: coarse)").matches
+                        || event.target.closest("button, input, select, label")
+                    ) return;
+                    var top = dialog.getBoundingClientRect().top;
+                    if (event.clientY - top > 64) return;
+                    startY = event.clientY;
+                    distance = 0;
+                    dialog.setPointerCapture(event.pointerId);
+                });
+
+                dialog.addEventListener("pointermove", function (event) {
+                    if (startY === null) return;
+                    distance = Math.max(0, event.clientY - startY);
+                    dialog.style.transform = "translateY(" + distance + "px)";
+                });
+
+                function finishDrag() {
+                    if (startY === null) return;
+                    startY = null;
+                    dialog.style.transform = "";
+                    if (distance > 96) dialog.close();
+                    distance = 0;
+                }
+
+                dialog.addEventListener("pointerup", finishDrag);
+                dialog.addEventListener("pointercancel", finishDrag);
+            });
+
+            document.querySelectorAll("[data-quick-amount]").forEach(function (button) {
+                button.setAttribute("aria-pressed", "false");
+                button.addEventListener("click", function () {
+                    var form = button.closest("form");
+                    form.querySelectorAll("[data-quick-amount]").forEach(function (option) {
+                        option.setAttribute("aria-pressed", String(option === button));
+                    });
+                    form.elements.amount.value = button.dataset.quickAmount;
+                });
+            });
+
+            document.querySelectorAll("[data-quick-supplement]").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var form = button.closest("form");
+                    form.elements.name.value = button.dataset.quickSupplement;
+                    if (button.dataset.quickSupplement.indexOf("益生菌") !== -1) {
+                        form.elements.dosage_unit.value = "sachets";
+                    } else if (button.dataset.quickSupplement.indexOf("维生素") !== -1) {
+                        form.elements.dosage_unit.value = "capsules";
+                    }
+                });
+            });
+
+            document.querySelectorAll('[data-quick-record-dialog="solid_food"]').forEach(function (dialog) {
+                var form = dialog.querySelector("form");
+                var summary = dialog.querySelector("[data-food-selection-summary]");
+                var newNames = form.elements.new_food_names;
+                function updateFoodSummary() {
+                    var names = Array.prototype.map.call(
+                        form.querySelectorAll('input[name="item_ids"]:checked'),
+                        function (input) { return input.dataset.foodName; }
+                    );
+                    String(newNames.value || "").split(/[、,，+＋]+/).forEach(function (name) {
+                        name = name.trim();
+                        if (name) names.push(name);
+                    });
+                    summary.textContent = names.length
+                        ? names.join(" ＋ ") + " · 共 " + names.length + " 种"
+                        : "尚未选择食材";
+                    summary.classList.toggle("has-selection", names.length > 0);
+                }
+                form.addEventListener("change", updateFoodSummary);
+                newNames.addEventListener("input", updateFoodSummary);
+                form.addEventListener("reset", function () {
+                    window.setTimeout(updateFoodSummary, 0);
+                });
+            });
+
+            document.querySelectorAll("[data-quick-record-form]").forEach(function (form) {
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    var error = form.querySelector("[data-quick-record-error]");
+                    var submitter = event.submitter;
+                    if (error) {
+                        error.hidden = true;
+                        error.textContent = "";
+                    }
+                    if (submitter) submitter.disabled = true;
+                    var data = new FormData(form);
+                    var dialog = form.closest("dialog");
+                    if (submitter && submitter.name) {
+                        data.set(submitter.name, submitter.value);
+                    }
+                    if (
+                        data.get("record_type") === "diaper"
+                        && !data.get("diaper_type")
+                        && dialog.dataset.presetDiaperType
+                    ) {
+                        data.set("diaper_type", dialog.dataset.presetDiaperType);
+                    }
+                    fetch(form.action, {
+                        method: "POST",
+                        body: data,
+                        headers: {"X-Requested-With": "XMLHttpRequest"}
+                    }).then(function (response) {
+                        if (response.ok) return response.json();
+                        return response.text().then(function (raw) {
+                            var detail = raw && raw.indexOf("<") === -1
+                                ? raw.trim()
+                                : "记录未保存。";
+                            throw new Error(detail);
+                        });
+                    }).then(function (result) {
+                        if (!result) return;
+                        dialog.close();
+                        form.reset();
+                        return refreshDashboard().then(function () {
+                            showToast(result.message, {
+                                url: result.undo_url,
+                                token: result.undo_token
+                            });
+                        });
+                    }).catch(function (failure) {
+                        if (!error) return;
+                        error.textContent = failure.message
+                            + " 输入已保留，请检查后重试。";
+                        error.hidden = false;
+                        error.focus();
+                    }).finally(function () {
+                        if (submitter) submitter.disabled = false;
+                    });
+                });
+            });
+
+            if (toast) {
+                toast.querySelector("[data-dashboard-toast-undo]").addEventListener("click", function () {
+                    if (!undoRequest) return;
+                    var body = new FormData();
+                    body.set("token", undoRequest.token);
+                    fetch(undoRequest.url, {
+                        method: "POST",
+                        body: body,
+                        headers: {
+                            "X-CSRFToken": document.querySelector(
+                                "#control-tower-csrf input[name=csrfmiddlewaretoken]"
+                            ).value,
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    }).then(function (response) {
+                        if (!response.ok) throw new Error("撤销失败，请到记录页处理。");
+                        return response.json();
+                    }).then(function (result) {
+                        undoRequest = null;
+                        return refreshDashboard().then(function () {
+                            showToast(result.message, null);
+                        });
+                    }).catch(function (failure) {
+                        showToast(failure.message, null);
+                    });
+                });
+            }
+        }());
+    </script>
+    {% if user.settings.dashboard_refresh_rate %}
+        <script type="application/javascript">BabyBuddy.Dashboard.watch('dashboard-control-tower', {{ user.settings.dashboard_refresh_rate_milliseconds }});</script>
+    {% endif %}
+{% endblock %}

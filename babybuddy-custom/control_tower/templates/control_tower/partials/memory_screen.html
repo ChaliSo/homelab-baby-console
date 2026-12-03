@@ -1,0 +1,42 @@
+<section class="memory-screen__inner{% if not control_tower.memory_photos %} memory-screen__inner--empty{% endif %}" data-memory-screen>
+    <header class="memory-screen__header">
+        <div>
+            <p>成长相册</p>
+            <h1>{{ control_tower.display_name }} 的小小宇宙</h1>
+        </div>
+        <div class="memory-screen__header-actions">
+            <span>{% now "Y年n月" %} · {% if control_tower.memory_photos %}{{ control_tower.memory_photos|length }}{% elif object.picture %}1{% else %}0{% endif %} 张回忆</span>
+            <a href="{% url 'control_tower:memory-photos' %}">管理照片</a>
+        </div>
+    </header>
+    {% if control_tower.memory_photos %}
+        <div class="memory-screen__gallery" aria-label="{{ control_tower.display_name }} 的成长照片">
+        {% for photo in control_tower.memory_photos|slice:":5" %}
+            <figure class="memory-screen__photo" style="--focal-x:{{ photo.focal_x }}%;--focal-y:{{ photo.focal_y }}%;">
+                <img src="{% url 'control_tower:family-media' path=photo.image.name %}" alt="{{ photo.caption|default:control_tower.display_name }}" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}">
+                {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}
+            </figure>
+        {% endfor %}
+        </div>
+    {% elif object.picture %}
+        <div class="memory-screen__gallery" aria-label="{{ control_tower.display_name }} 的宝宝头像">
+            <figure class="memory-screen__photo memory-screen__photo--profile">
+                <img src="{% url 'control_tower:family-media' path=object.picture.name %}" alt="{{ control_tower.display_name }} 的头像">
+                <figcaption>宝宝头像</figcaption>
+            </figure>
+        </div>
+    {% else %}
+        <div class="memory-empty-state">
+            <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M20 54h40a11 11 0 0 0 0-22A17 17 0 0 0 28 28a13 13 0 0 0-8 26Z" fill="currentColor" opacity=".28"/><path d="m40 17 2.5 7.5L50 27l-7.5 2.5L40 37l-2.5-7.5L30 27l7.5-2.5L40 17Z" fill="currentColor"/></svg>
+            <h1>还没有加入宝宝照片</h1>
+            <p>从“管理照片”加入第一张回忆</p>
+            <a class="memory-screen__manage-button" href="{% url 'control_tower:memory-photos' %}">添加照片</a>
+        </div>
+    {% endif %}
+    <footer class="memory-screen__glass">
+        <p>{{ control_tower.display_name }} · {{ object.birth_date|timesince }}</p>
+        <div class="memory-screen__stats">
+            {% for card in dashboard_summary_cards|slice:':3' %}<span><strong>{{ card.value }}</strong>{% if card.unit %} {{ card.unit }}{% endif %}<small>{{ card.title }}</small></span>{% endfor %}
+        </div>
+    </footer>
+</section>

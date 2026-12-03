@@ -1,0 +1,11 @@
+{% extends 'cards/base.html' %}
+{% load duration i18n %}
+{% block header %}{% trans "Care summary" %}{% endblock %}
+{% block content %}
+    <div class="care-summary-metrics">
+        <div class="care-summary-metric metric-feeding"><i class="icon-feeding" aria-hidden="true"></i><small>{% if is_average %}{% trans "Avg. feedings / day" %}{% else %}{% trans "Feedings" %}{% endif %}</small><strong>{{ feeding_count|floatformat:"-1" }}<em>{% trans "times" %}</em></strong>{% if last_feeding %}<span>{% trans "Latest record" %} {{ last_feeding.end|time }}</span>{% endif %}</div>
+        <div class="care-summary-metric metric-sleep"><i class="icon-sleep" aria-hidden="true"></i><small>{% if is_average %}{% trans "Avg. sleep / day" %}{% else %}{% trans "Sleep" %}{% endif %}</small><strong>{{ sleep_total|duration_string }}</strong>{% if last_sleep %}<span>{% trans "Latest record" %} {{ last_sleep.end|time }}</span>{% endif %}</div>
+        <div class="care-summary-metric metric-diaper"><i class="icon-diaperchange" aria-hidden="true"></i><small>{% if is_average %}{% trans "Avg. diapers / day" %}{% else %}{% trans "Diaper Changes" %}{% endif %}</small><strong>{{ diaper_count|floatformat:"-1" }}<em>{% trans "times" %}</em></strong>{% if last_diaper %}<span>{% trans "Latest record" %} {{ last_diaper.time|time }}</span>{% endif %}</div>
+        {% if pumping_total %}<div class="care-summary-metric metric-pumping"><i class="icon-pumping" aria-hidden="true"></i><small>{% trans "Pumping" %}</small><strong>{{ pumping_total|floatformat }}<em>ml</em></strong></div>{% endif %}
+    </div>
+{% endblock %}

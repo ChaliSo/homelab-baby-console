@@ -1,0 +1,72 @@
+{% load babybuddy i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+{% get_current_locale as LOCALE %}
+{% get_current_timezone as TIMEZONE %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}"
+      data-color-mode="{% if user.is_authenticated %}{{ user.settings.theme }}{% else %}system{% endif %}"
+      data-bs-theme="light"
+      data-tower-theme="bright">
+    <head>
+        <meta charset="utf-8" />
+        <script>
+            (function () {
+                var root = document.documentElement;
+                var mode = root.dataset.colorMode || "system";
+                var hour = new Date().getHours();
+                var isNight = mode === "night" ||
+                    ((mode === "classic" || mode === "system") && (hour >= 20 || hour < 8));
+                root.dataset.bsTheme = isNight ? "dark" : "light";
+                root.dataset.towerTheme = isNight ? "night" : "bright";
+            })();
+        </script>
+        <title>
+            {% block title %}{% endblock %}
+        | Baby Buddy</title>
+        <link rel="apple-touch-icon"
+              sizes="180x180"
+              href="{% static "babybuddy/root/apple-touch-icon.png" %}?v=20211218" />
+        <link rel="apple-touch-startup-image"
+              href="{% static "babybuddy/root/apple-touch-startup-image.png" %}?v=20211218" />
+        <link rel="icon"
+              type="image/svg+xml"
+              href="{% static "babybuddy/root/favicon.svg" %}?v=20210925" />
+        <link rel="manifest"
+              href="{% static "babybuddy/root/site.webmanifest" %}?v=20211225" />
+        <link rel="mask-icon"
+              href="{% static "babybuddy/root/safari-pinned-tab.svg" %}?v=20211218"
+              color="#6f8b7b" />
+        <link rel="shortcut icon"
+              href="{% static "babybuddy/root/favicon.ico" %}?v=20211218" />
+        <link rel="stylesheet" href="{% static "babybuddy/css/app.css" %}" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="Baby Buddy" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+        <meta name="application-name" content="Baby Buddy" />
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="msapplication-navbutton-color" content="#6f8b7b">
+        <meta name="msapplication-starturl" content="/">
+        <meta name="msapplication-TileColor" content="#6f8b7b" />
+        <meta name="theme-color" content="#e8edf0" />
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    </head>
+    <body>
+        {% block nav %}{% endblock %}
+        {% block breadcrumb_nav %}
+            <nav aria-label="breadcrumb" role="navigation">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href={% url "babybuddy:root-router" %}>{% trans "Home" %}</a>
+                    </li>
+                    {% block breadcrumbs %}{% endblock %}
+                </ol>
+            </nav>
+        {% endblock %}
+        {% block page %}{% endblock %}
+        <script src="{% static "babybuddy/js/vendor.js" %}"></script>
+        <script src="{% static "babybuddy/js/app.js" %}"></script>
+        {% if user.is_authenticated %}<script>BabyBuddy.PullToRefresh.init()</script>{% endif %}
+        {% block javascript %}{% endblock %}
+    </body>
+</html>

@@ -1,0 +1,75 @@
+{% extends 'babybuddy/base.html' %}
+{% load i18n static %}
+{% block nav %}
+<nav class="navbar navbar-expand-md navbar bg-dark sticky-top app-sidebar" aria-label="主导航">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'dashboard:dashboard' %}" aria-label="Baby Buddy 控制台">
+            <img src="{% static 'babybuddy/logo/icon-brand.png' %}" width="30" height="30" alt="">
+            <span class="d-none d-lg-inline-block"><span class="text-primary">Baby</span> Buddy</span>
+        </a>
+        <button id="mobile-nav-toggle" class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-app" aria-controls="navbar-app" aria-expanded="false" aria-label="打开导航"><span class="navbar-toggler-icon"></span></button>
+        <div class="collapse navbar-collapse" id="navbar-app">
+            <div class="mobile-drawer-header d-md-none">
+                <div class="mobile-drawer-brand">
+                    <img src="{% static 'babybuddy/logo/icon-brand.png' %}" width="30" height="30" alt="">
+                    <span>Baby Buddy</span>
+                </div>
+                <button class="mobile-drawer-close" type="button" data-mobile-nav-close aria-label="关闭导航"><i class="icon-cancel" aria-hidden="true"></i></button>
+            </div>
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item{% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'dashboard-child' %} active{% endif %}">
+                    <a class="nav-link" href="{% url 'dashboard:dashboard' %}"><i class="icon-dashboard" aria-hidden="true"></i><span>控制台</span></a>
+                </li>
+                <li class="nav-item{% if request.resolver_match.url_name == 'timeline' %} active{% endif %}">
+                    <a class="nav-link" href="{% url 'core:timeline' %}"><i class="icon-timeline" aria-hidden="true"></i><span>记录</span></a>
+                </li>
+                <li class="nav-item{% if request.resolver_match.url_name == 'solid-food-calendar' %} active{% endif %}">
+                    <a class="nav-link" href="{% url 'dashboard:solid-food-calendar' %}"><i class="icon-feeding" aria-hidden="true"></i><span>辅食</span></a>
+                </li>
+                <li class="nav-item{% if request.resolver_match.url_name == 'growth' %} active{% endif %}">
+                    <a class="nav-link" href="{% url 'core:growth' %}"><i class="icon-measurements" aria-hidden="true"></i><span>成长</span></a>
+                </li>
+                {% if request.resolver_match.url_name == 'dashboard-child' and object %}
+                <li class="nav-item nav-item--album">
+                    <a class="nav-link" href="#memory-screen"><i class="icon-camera" aria-hidden="true"></i><span>相册</span></a>
+                </li>
+                {% endif %}
+            </ul>
+            {% if request.user.is_authenticated %}
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'babybuddy:user-settings' %}"><i class="icon-user" aria-hidden="true"></i><span>设置</span></a>
+                </li>
+            </ul>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+<div id="mobile-nav-backdrop" class="mobile-nav-backdrop" aria-hidden="true"></div>
+{% if request.user.is_authenticated %}
+<div class="mobile-bottom-nav-shield d-md-none" aria-hidden="true"></div>
+<nav class="mobile-bottom-nav d-md-none" aria-label="快捷导航">
+    <a href="{% url 'dashboard:dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'dashboard-child' %} class="is-active"{% endif %}>
+        <i class="icon-dashboard" aria-hidden="true"></i><span>看板</span>
+    </a>
+    <a href="{% url 'core:timeline' %}"{% if request.resolver_match.url_name == 'timeline' %} class="is-active"{% endif %}>
+        <i class="icon-timeline" aria-hidden="true"></i><span>记录</span>
+    </a>
+    {% if request.resolver_match.url_name == 'dashboard-child' and object %}
+        <button type="button" class="mobile-bottom-nav__record" data-quick-record-open="milk" aria-label="快速记录奶量">
+            <i class="icon-add" aria-hidden="true"></i><span>记一笔</span>
+        </button>
+    {% else %}
+        <a class="mobile-bottom-nav__record" href="{% url 'dashboard:dashboard' %}">
+            <i class="icon-add" aria-hidden="true"></i><span>记一笔</span>
+        </a>
+    {% endif %}
+    <a href="{% url 'core:growth' %}"{% if request.resolver_match.url_name == 'growth' %} class="is-active"{% endif %}>
+        <i class="icon-measurements" aria-hidden="true"></i><span>成长</span>
+    </a>
+    <a href="{% url 'babybuddy:user-settings' %}"{% if request.resolver_match.url_name == 'user-settings' %} class="is-active"{% endif %}>
+        <i class="icon-user" aria-hidden="true"></i><span>设置</span>
+    </a>
+</nav>
+{% endif %}
+{% endblock %}

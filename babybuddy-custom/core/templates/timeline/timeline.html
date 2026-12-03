@@ -1,0 +1,25 @@
+{% extends 'babybuddy/page.html' %}
+{% load care_icons i18n %}
+{% block title %}记录{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">记录</li>{% endblock %}
+{% block content %}
+<main class="records-hub">
+    <header class="records-hub__header">
+        <div><p>记录与趋势</p><h1>记录</h1><span>先看今天与趋势，再进入具体记录。</span></div>
+        {% if timeline_children|length > 1 %}<nav class="records-child-switcher" aria-label="选择宝宝">{% for child in timeline_children %}<a href="?child={{ child.slug }}"{% if timeline_child and child.pk == timeline_child.pk %} class="is-active"{% endif %}>{{ child.first_name|default:child }}</a>{% endfor %}</nav>{% endif %}
+    </header>
+    <section class="records-summary-grid" aria-label="今日汇总">
+        <article><span>{% care_icon "feeding" %}</span><small>今日奶量</small><strong>{{ record_summary.feeding }}<em>ml</em></strong></article>
+        <article><span>{% care_icon "sleep" %}</span><small>今日睡眠</small><strong>{{ record_summary.sleep }}</strong></article>
+        <article><span>{% care_icon "diaperchange" %}</span><small>今日尿片</small><strong>{{ record_summary.diapers }}<em>次</em></strong></article>
+    </section>
+    <section class="records-trend-panel" aria-label="近七日喂养趋势">
+        <header><div><p>近 7 天</p><h2>奶量趋势</h2></div><small>柱高代表每日奶量；下方显示每日睡眠时长</small></header>
+        <div class="records-bar-chart">{% for day in weekly_bars %}<div class="records-bar-day"><strong>{{ day.feeding|default:"—" }}</strong><div class="records-bar-track"><span style="height: {{ day.height }}%"></span></div><small>{{ day.label }}</small><em>{{ day.sleep }}</em></div>{% endfor %}</div>
+    </section>
+    <section class="records-activity-panel" aria-label="当日记录">
+        <header><div><p>明细</p><h2>{{ date|date:"Y年n月j日" }}</h2></div><div class="records-date-nav">{% if date_previous %}<a href="?date={{ date_previous|date:'Y-m-d' }}{% if timeline_child %}&child={{ timeline_child.slug }}{% endif %}" aria-label="前一天"><i class="icon-angle-left" aria-hidden="true"></i></a>{% endif %}{% if date_next %}<a href="?date={{ date_next|date:'Y-m-d' }}{% if timeline_child %}&child={{ timeline_child.slug }}{% endif %}" aria-label="后一天"><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}</div></header>
+        {% if timeline_objects %}<ol class="records-activity-list">{% for object in timeline_objects %}<li><time>{{ object.time|time:"H:i" }}</time><span class="records-activity-icon">{% care_icon object.model_name %}</span><div><strong>{{ object.event }}</strong>{% if object.details %}<small>{{ object.details|join:" · " }}</small>{% endif %}</div>{% if object.edit_link %}<a href="{{ object.edit_link }}" class="records-edit-link">编辑</a>{% endif %}</li>{% endfor %}</ol>{% else %}<p class="records-empty">当日暂无记录</p>{% endif %}
+    </section>
+</main>
+{% endblock %}

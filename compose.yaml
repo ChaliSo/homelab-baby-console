@@ -1,0 +1,32 @@
+name: homelab-baby-console
+
+services:
+  babybuddy:
+    image: local/homelab-baby-console/babybuddy:${PROJECT_VERSION:?Use --env-file build/versions.env before --env-file .env}
+    platform: ${TARGET_PLATFORM:-linux/amd64}
+    build:
+      context: ./babybuddy-custom
+      args:
+        BABYBUDDY_BASE_IMAGE: ${BABYBUDDY_BASE_IMAGE:?Use --env-file build/versions.env}
+        NODE_BASE_IMAGE: ${NODE_BASE_IMAGE:?Use --env-file build/versions.env}
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${BABYBUDDY_SECRET_KEY:?Set BABYBUDDY_SECRET_KEY in .env}
+      ALLOWED_HOSTS: ${BABYBUDDY_ALLOWED_HOSTS:-localhost,127.0.0.1,[::1]}
+      CSRF_TRUSTED_ORIGINS: ${BABYBUDDY_CSRF_TRUSTED_ORIGINS:-}
+      TZ: ${BABYBUDDY_TZ:-Etc/UTC}
+      DB_NAME: /config/data/db.sqlite3
+      MEDIA_ROOT: /config/media
+    ports:
+      - "${BABYBUDDY_BIND_IP:-127.0.0.1}:${BABYBUDDY_PORT:-8000}:8000"
+    volumes:
+      - babybuddy-data:/config
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  babybuddy-data:

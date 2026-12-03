@@ -1,0 +1,582 @@
+{% extends 'babybuddy/page.html' %}
+{% load i18n static %}
+{% block title %}辅食{% if child %} · {{ child.first_name }}{% endif %}{% endblock %}
+{% block breadcrumb_nav %}{% endblock %}
+{% block content %}
+<main
+  class="baby-control-tower solid-food-workspace solid-food-workspace--{{ active_tab }}"
+>
+  {% if child %}
+  <header class="solid-food-hero">
+    <div>
+      <span class="solid-food-kicker">辅食管理</span>
+      <h1>辅食日历</h1>
+      <p>一餐可以包含多种食材，首次引入与反应会自动汇总。</p>
+    </div>
+    <div class="solid-food-hero__actions">
+      {% if children|length > 1 %}
+      <label class="solid-food-child-picker">
+        <span>宝宝</span>
+        <select data-solid-food-child-picker>
+          {% for option in children %}
+          <option value="{{ option.slug }}"
+                  {% if option.pk == child.pk %}selected{% endif %}>
+            {{ option.first_name }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <button
+        class="solid-food-primary"
+        type="button"
+        data-quick-record-open="solid_food"
+      >
+        <i class="icon-add" aria-hidden="true"></i>
+        记录辅食
+      </button>
+    </div>
+  </header>
+
+  <nav class="solid-food-tabs" aria-label="辅食页面">
+    <a
+      class="{% if active_tab == 'calendar' %}is-active{% endif %}"
+      href="?child={{ child.slug }}&month={{ month_start|date:'Y-m' }}&view=calendar"
+      >日历</a
+    >
+    <a
+      class="{% if active_tab == 'foods' %}is-active{% endif %}"
+      href="?child={{ child.slug }}&month={{ month_start|date:'Y-m' }}&view=foods"
+      >食材档案</a
+    >
+    <a
+      class="{% if active_tab == 'reactions' %}is-active{% endif %}"
+      href="?child={{ child.slug }}&month={{ month_start|date:'Y-m' }}&view=reactions"
+      >反应与过敏</a
+    >
+  </nav>
+
+  <section class="solid-food-stats" aria-label="本月辅食概览">
+    <article>
+      <span>已引入食材</span>
+      <strong>{{ food_count }}</strong>
+      <small>种</small>
+    </article>
+    <article>
+      <span>本月新食材</span>
+      <strong>{{ new_food_count }}</strong>
+      <small>种</small>
+    </article>
+    <article class="{% if month_reaction_count %}has-alert{% endif %}">
+      <span>本月需关注</span>
+      <strong>{{ month_reaction_count }}</strong>
+      <small>次反应</small>
+    </article>
+  </section>
+
+  {% if active_tab == 'calendar' %}
+  <div class="solid-food-calendar-layout">
+    <section
+      class="solid-food-calendar-card"
+      aria-labelledby="solid-food-month-title"
+    >
+      <header class="solid-food-month-nav">
+        <a
+          aria-label="上个月"
+          href="?child={{ child.slug }}&month={{ previous_month }}&view=calendar"
+        >
+          <i class="icon-angle-left" aria-hidden="true"></i>
+        </a>
+        <h2 id="solid-food-month-title">{{ month_label }}</h2>
+        <a
+          aria-label="下个月"
+          href="?child={{ child.slug }}&month={{ next_month }}&view=calendar"
+        >
+          <i class="icon-angle-right" aria-hidden="true"></i>
+        </a>
+      </header>
+      <div class="solid-food-weekdays" aria-hidden="true">
+        <span>周一</span><span>周二</span><span>周三</span><span>周四</span>
+        <span>周五</span><span>周六</span><span>周日</span>
+      </div>
+      <div class="solid-food-calendar-grid">
+        {% for week in calendar_weeks %} {% for day in week %}
+        <a
+          class="solid-food-day{% if not day.in_month %} is-outside{% endif %}{% if day.is_today %} is-today{% endif %}{% if day.is_selected %} is-selected{% endif %}"
+          href="?child={{ child.slug }}&month={{ month_start|date:'Y-m' }}&date={{ day.date|date:'Y-m-d' }}&view=calendar"
+          aria-label="{{ day.date|date:'Y年n月j日' }}{% if day.meals %}，{{ day.meals|length }}餐{% endif %}"
+        >
+          <span class="solid-food-day__number">{{ day.day }}</span>
+          <span class="solid-food-day__meals">
+            {% for meal in day.meals|slice:":2" %}
+            <span
+              class="solid-food-meal-pill{% if meal.has_reaction %} has-reaction{% endif %}"
+            >
+              {{ meal.name }} {% if meal.is_first %}<b aria-label="首次引入"
+                >★</b
+              >{% endif %}
+            </span>
+            {% endfor %} {% if day.meals|length > 2 %}
+            <small>还有 {{ day.meals|length|add:"-2" }} 餐</small>
+            {% endif %}
+          </span>
+        </a>
+        {% endfor %} {% endfor %}
+      </div>
+      <footer class="solid-food-calendar-legend">
+        <span><i class="is-first">★</i> 首次引入</span>
+        <span><i class="has-reaction"></i> 有反应记录</span>
+      </footer>
+    </section>
+
+    <aside class="solid-food-day-panel" aria-labelledby="selected-day-title">
+      <header>
+        <div>
+          <span>{{ selected_weekday }}</span>
+          <h2 id="selected-day-title">{{ selected_date|date:"n月j日" }}</h2>
+        </div>
+        <button
+          type="button"
+          data-quick-record-open="solid_food"
+          aria-label="为这一天记录辅食"
+        >
+          <i class="icon-add" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="solid-food-day-panel__body">
+        {% for meal in selected_meals %}
+        <article class="solid-food-meal-detail">
+          <div class="solid-food-meal-detail__time">
+            <span>{{ meal.time|date:"H:i" }}</span>
+            {% if meal.is_first %}<b>首次引入</b>{% endif %}
+          </div>
+          <h3>{{ meal.name }}</h3>
+          <p>
+            {% if meal.detail.total_amount_g %}
+              共 {{ meal.detail.total_amount_g|floatformat:"-1" }} g
+            {% else %}
+              未记录总量
+            {% endif %}
+            {% if meal.has_reaction %}<em>有反应记录</em>{% endif %}
+          </p>
+        </article>
+        {% empty %}
+        <div class="solid-food-empty">
+          <i class="icon-feeding" aria-hidden="true"></i>
+          <strong>这天还没有辅食记录</strong>
+          <p>记录粥水、米糊等搭配后，会一起出现在这里。</p>
+          <button type="button" data-quick-record-open="solid_food">
+            记录这一餐
+          </button>
+        </div>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+  {% elif active_tab == 'foods' %}
+  <section class="solid-food-library">
+    <header>
+      <div>
+        <h2>食材档案</h2>
+        <p>每页显示 6 种食材，搜索或筛选后仍留在这一屏。</p>
+      </div>
+      <div class="solid-food-library__filters">
+        <label class="solid-food-search">
+          <i class="icon-search" aria-hidden="true"></i>
+          <input
+            type="search"
+            placeholder="搜索食材"
+            aria-label="搜索食材"
+            data-food-profile-search
+          />
+        </label>
+        <label class="solid-food-category-filter">
+          <select data-food-category-filter aria-label="筛选食材分类">
+            <option value="">全部分类</option>
+            <option value="蔬菜">蔬菜</option>
+            <option value="肉蛋鱼">肉蛋鱼</option>
+            <option value="主食">主食</option>
+            <option value="水果">水果</option>
+            <option value="其他">其他</option>
+          </select>
+        </label>
+      </div>
+    </header>
+    <div class="solid-food-profile-list" data-food-profile-list>
+      {% for profile in food_profiles %}
+      <article
+        data-food-profile
+        data-food-name="{{ profile.food.name }}"
+        data-food-category="{{ profile.category_label }}"
+      >
+        <div class="solid-food-profile__identity">
+          <span class="solid-food-profile__category">{{ profile.category_label }}</span>
+          <h3>{{ profile.food.name }}</h3>
+          {% if profile.reaction_count %}
+          <b class="solid-food-profile__status">{{ profile.reaction_count }} 次反应</b>
+          {% else %}
+          <b class="solid-food-profile__status is-safe">暂无反应</b>
+          {% endif %}
+        </div>
+        <dl>
+          <div>
+            <dt>首次</dt>
+            <dd>{{ profile.first_date|date:"Y年n月j日" }}</dd>
+          </div>
+          <div>
+            <dt>最近食用</dt>
+            <dd>{{ profile.last_date|date:"n月j日" }}</dd>
+          </div>
+          <div>
+            <dt>累计餐次</dt>
+            <dd>{{ profile.meal_count }} 餐</dd>
+          </div>
+        </dl>
+      </article>
+      {% empty %}
+      <div class="solid-food-empty solid-food-empty--wide">
+        <i class="icon-feeding" aria-hidden="true"></i>
+        <strong>还没有食材档案</strong>
+        <p>完成第一条辅食记录后会自动建立。</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% if food_profiles %}
+    <footer class="solid-food-library__pagination">
+      <span data-food-profile-count aria-live="polite"></span>
+      <div>
+        <button type="button" data-food-profile-previous aria-label="上一页">
+          <i class="icon-angle-left" aria-hidden="true"></i>
+        </button>
+        <strong data-food-profile-page aria-live="polite"></strong>
+        <button type="button" data-food-profile-next aria-label="下一页">
+          <i class="icon-angle-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </footer>
+    {% endif %}
+  </section>
+  {% else %}
+  <div class="solid-food-reaction-layout">
+    <section class="solid-food-reaction-list">
+      <header>
+        <h2>反应记录</h2>
+        <p>这里只记录观察事实；严重或持续症状请及时就医。</p>
+      </header>
+      {% for reaction in reactions %}
+      <article
+        class="solid-food-reaction-item severity-{{ reaction.severity }}"
+      >
+        <div>
+          <time>{{ reaction.observed_at|date:"Y年n月j日 H:i" }}</time>
+          <span>
+            {% if reaction.severity == "severe" %}
+              严重
+            {% elif reaction.severity == "moderate" %}
+              中等
+            {% else %}
+              轻微
+            {% endif %}
+          </span>
+        </div>
+        <h3>
+          {% for food in reaction.suspected_items.all %}
+            {{ food.name }}{% if not forloop.last %}、{% endif %}
+          {% endfor %}
+        </h3>
+        <p>
+          {% for symptom in reaction.symptoms %}
+            {{ symptom }}{% if not forloop.last %}、{% endif %}
+          {% empty %}
+            未填写具体症状
+          {% endfor %}
+        </p>
+        {% if reaction.notes %}<small>{{ reaction.notes }}</small>{% endif %}
+      </article>
+      {% empty %}
+      <div class="solid-food-empty">
+        <i class="icon-ok" aria-hidden="true"></i>
+        <strong>暂时没有反应记录</strong>
+        <p>持续观察即可，不需要为正常食用重复备注。</p>
+      </div>
+      {% endfor %}
+    </section>
+    <aside class="solid-food-reaction-action">
+      <i class="icon-add" aria-hidden="true"></i>
+      <h2>发现新的反应？</h2>
+      <p>记录看到的症状和疑似食材，方便之后回查。</p>
+      <button type="button" data-reaction-open>记录新反应</button>
+      <small>严重或持续症状请及时就医。</small>
+    </aside>
+  </div>
+
+  <dialog
+    class="solid-food-reaction-dialog"
+    data-reaction-dialog
+    aria-labelledby="reaction-dialog-title"
+  >
+    <form
+      method="post"
+      action="{% url 'dashboard:solid-food-reaction-create' child.slug %}"
+    >
+      {% csrf_token %}
+      <header>
+        <div>
+          <span>观察记录</span>
+          <h2 id="reaction-dialog-title">记录反应 / 疑似过敏</h2>
+          <p>选择疑似食材，再写下当时看到的症状。</p>
+        </div>
+        <button type="button" data-reaction-close aria-label="关闭">
+          关闭
+        </button>
+      </header>
+      <div class="solid-food-reaction-dialog__body">
+        <fieldset class="solid-food-reaction-foods">
+          <legend>1 · 疑似食材（可多选）</legend>
+          <label class="solid-food-search">
+            <i class="icon-search" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="搜索食材"
+              aria-label="搜索疑似食材"
+              data-reaction-food-search
+            />
+          </label>
+          <div class="food-choice-grid">
+            {% for profile in food_profiles %}
+            <label data-reaction-food data-food-name="{{ profile.food.name }}">
+              <input
+                type="checkbox"
+                name="food_ids"
+                value="{{ profile.food.id }}"
+              />
+              <span>{{ profile.food.name }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="solid-food-reaction-details">
+          <strong>2 · 观察到什么？</strong>
+          <label
+            >反应程度
+            <select name="severity">
+              <option value="mild">轻微</option>
+              <option value="moderate">中等</option>
+              <option value="severe">严重</option>
+            </select>
+          </label>
+          <label
+            >症状
+            <input name="symptoms" placeholder="例如：嘴周发红、皮疹" required />
+          </label>
+          <label
+            >观察时间
+            <input
+              type="datetime-local"
+              name="time"
+              value="{{ quick_record_default_time }}"
+              required
+            />
+          </label>
+          <label
+            >备注
+            <textarea
+              name="notes"
+              rows="2"
+              placeholder="持续多久、是否停止食用、采取了什么措施"
+            ></textarea>
+          </label>
+        </div>
+      </div>
+      <footer>
+        <button type="button" data-reaction-close>取消</button>
+        <button type="submit">保存反应记录</button>
+      </footer>
+    </form>
+  </dialog>
+  {% endif %} {% include "dashboard/partials/solid_food_record_dialog.html" %}
+  {% else %}
+  <section class="solid-food-empty solid-food-empty--page">
+    <i class="icon-feeding" aria-hidden="true"></i>
+    <h1>先添加宝宝资料</h1>
+    <p>添加宝宝后，就可以开始记录辅食。</p>
+  </section>
+  {% endif %}
+</main>
+{% endblock %} {% block javascript %}
+<script>
+  document.body.classList.add(
+    "dashboard-control-tower-page",
+    "solid-food-page",
+  );
+  {% if active_tab == "calendar" %}
+  document.body.classList.add("solid-food-calendar-page");
+  {% else %}
+  document.body.classList.add("solid-food-single-screen-page");
+  {% endif %}
+  (function () {
+    var childPicker = document.querySelector("[data-solid-food-child-picker]");
+    if (childPicker) {
+      childPicker.addEventListener("change", function () {
+        var params = new URLSearchParams(window.location.search);
+        params.set("child", childPicker.value);
+        window.location.search = params.toString();
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      var opener = event.target.closest("[data-quick-record-open]");
+      if (!opener) return;
+      var dialog = document.querySelector(
+        '[data-quick-record-dialog="solid_food"]',
+      );
+      if (dialog) dialog.showModal();
+    });
+    document
+      .querySelectorAll("[data-quick-record-close]")
+      .forEach(function (button) {
+        button.addEventListener("click", function () {
+          button.closest("dialog").close();
+        });
+      });
+    document
+      .querySelectorAll('[data-quick-record-dialog="solid_food"]')
+      .forEach(function (dialog) {
+        dialog.addEventListener("click", function (event) {
+          if (event.target === dialog) dialog.close();
+        });
+        var form = dialog.querySelector("form");
+        var summary = dialog.querySelector("[data-food-selection-summary]");
+        var newNames = form.elements.new_food_names;
+        function updateSummary() {
+          var names = Array.prototype.map.call(
+            form.querySelectorAll('input[name="item_ids"]:checked'),
+            function (input) {
+              return input.dataset.foodName;
+            },
+          );
+          String(newNames.value || "")
+            .split(/[、,，+＋]+/)
+            .forEach(function (name) {
+              name = name.trim();
+              if (name) names.push(name);
+            });
+          summary.textContent = names.length
+            ? names.join(" ＋ ") + " · 共 " + names.length + " 种"
+            : "尚未选择食材";
+          summary.classList.toggle("has-selection", names.length > 0);
+        }
+        form.addEventListener("change", updateSummary);
+        newNames.addEventListener("input", updateSummary);
+        form.addEventListener("reset", function () {
+          window.setTimeout(updateSummary, 0);
+        });
+      });
+
+    var search = document.querySelector("[data-food-profile-search]");
+    var categoryFilter = document.querySelector("[data-food-category-filter]");
+    var profileCards = Array.prototype.slice.call(
+      document.querySelectorAll("[data-food-profile]"),
+    );
+    var profilePage = 0;
+    var pageSize = 6;
+    var previousPage = document.querySelector("[data-food-profile-previous]");
+    var nextPage = document.querySelector("[data-food-profile-next]");
+    var pageLabel = document.querySelector("[data-food-profile-page]");
+    var countLabel = document.querySelector("[data-food-profile-count]");
+
+    function updateFoodProfiles(resetPage) {
+      if (!profileCards.length) return;
+      if (resetPage) profilePage = 0;
+      var keyword = search ? search.value.trim().toLowerCase() : "";
+      var category = categoryFilter ? categoryFilter.value : "";
+      var matching = profileCards.filter(function (card) {
+        return (
+          (!keyword ||
+            card.dataset.foodName.toLowerCase().indexOf(keyword) !== -1) &&
+          (!category || card.dataset.foodCategory === category)
+        );
+      });
+      var pageCount = Math.max(1, Math.ceil(matching.length / pageSize));
+      profilePage = Math.min(profilePage, pageCount - 1);
+      profileCards.forEach(function (card) {
+        card.hidden = true;
+      });
+      matching
+        .slice(profilePage * pageSize, (profilePage + 1) * pageSize)
+        .forEach(function (card) {
+          card.hidden = false;
+        });
+      if (pageLabel) {
+        pageLabel.textContent = matching.length
+          ? profilePage + 1 + " / " + pageCount
+          : "没有结果";
+      }
+      if (countLabel) countLabel.textContent = "共 " + matching.length + " 种食材";
+      if (previousPage) previousPage.disabled = profilePage === 0;
+      if (nextPage) {
+        nextPage.disabled =
+          !matching.length || profilePage >= pageCount - 1;
+      }
+    }
+
+    if (search) {
+      search.addEventListener("input", function () {
+        updateFoodProfiles(true);
+      });
+    }
+    if (categoryFilter) {
+      categoryFilter.addEventListener("change", function () {
+        updateFoodProfiles(true);
+      });
+    }
+    if (previousPage) {
+      previousPage.addEventListener("click", function () {
+        profilePage = Math.max(0, profilePage - 1);
+        updateFoodProfiles(false);
+      });
+    }
+    if (nextPage) {
+      nextPage.addEventListener("click", function () {
+        profilePage += 1;
+        updateFoodProfiles(false);
+      });
+    }
+    updateFoodProfiles(true);
+
+    var reactionDialog = document.querySelector("[data-reaction-dialog]");
+    var reactionFoodSearch = document.querySelector(
+      "[data-reaction-food-search]",
+    );
+    document.querySelectorAll("[data-reaction-open]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (reactionDialog) reactionDialog.showModal();
+      });
+    });
+    document
+      .querySelectorAll("[data-reaction-close]")
+      .forEach(function (button) {
+        button.addEventListener("click", function () {
+          if (reactionDialog) reactionDialog.close();
+        });
+      });
+    if (reactionDialog) {
+      reactionDialog.addEventListener("click", function (event) {
+        if (event.target === reactionDialog) reactionDialog.close();
+      });
+    }
+    if (reactionFoodSearch) {
+      reactionFoodSearch.addEventListener("input", function () {
+        var keyword = reactionFoodSearch.value.trim().toLowerCase();
+        document
+          .querySelectorAll("[data-reaction-food]")
+          .forEach(function (choice) {
+            choice.hidden =
+              keyword &&
+              choice.dataset.foodName.toLowerCase().indexOf(keyword) === -1;
+          });
+      });
+    }
+  })();
+</script>
+{% endblock %}

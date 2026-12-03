@@ -1,0 +1,16 @@
+{% extends 'babybuddy/page.html' %}
+{% load care_icons %}
+{% block title %}成长{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">成长</li>{% endblock %}
+{% block content %}
+<main class="growth-hub">
+    <header class="growth-hub__header"><div><p>成长记录</p><h1>成长</h1><span>查看宝宝的身体测量与健康记录</span></div></header>
+    <section class="growth-hub__grid" aria-label="成长记录入口">
+        {% if perms.core.view_height %}<a class="growth-hub__card" href="{% url 'core:height-list' %}">{% care_icon "height" %}<span><strong>身高</strong><small>身高记录与趋势</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+        {% if perms.core.view_weight %}<a class="growth-hub__card" href="{% url 'core:weight-list' %}">{% care_icon "weight" %}<span><strong>体重</strong><small>体重记录与趋势</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+        {% if perms.core.view_head_circumference %}<a class="growth-hub__card" href="{% url 'core:head-circumference-list' %}">{% care_icon "head-circumference" %}<span><strong>头围</strong><small>头围测量记录</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+        {% if perms.core.view_temperature %}<a class="growth-hub__card growth-hub__card--temperature" href="{% url 'core:temperature-list' %}">{% care_icon "temperature" %}<span><strong>体温</strong><small>体温与健康观察</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+        {% if perms.core.view_bmi %}<a class="growth-hub__card" href="{% url 'core:bmi-list' %}">{% care_icon "bmi" %}<span><strong>BMI</strong><small>身体质量指数</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+    </section>
+</main>
+{% endblock %}

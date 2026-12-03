@@ -1,0 +1,30 @@
+{% load i18n %}
+<div class="col-12 dashboard-timed-actions">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="small text-body-secondary me-1">{% trans "Start a timed activity" %}</span>
+        {% if perms.core.add_feeding %}
+            <form method="post" action="{% url 'core:timer-add-quick' %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="child" value="{{ child.pk }}"><input type="hidden" name="activity" value="feeding">
+                <button class="btn btn-sm btn-outline-primary"><i class="icon-feeding" aria-hidden="true"></i> {% trans "Feeding" %}</button>
+            </form>
+        {% endif %}
+        {% if child.uses_breastfeeding_tools and perms.core.add_pumping %}
+            <form method="post" action="{% url 'core:timer-add-quick' %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="child" value="{{ child.pk }}"><input type="hidden" name="activity" value="pumping">
+                <button class="btn btn-sm btn-outline-primary"><i class="icon-pumping" aria-hidden="true"></i> {% trans "Pumping" %}</button>
+            </form>
+        {% endif %}
+        {% if perms.core.add_sleep %}
+            <form method="post" action="{% url 'core:timer-add-quick' %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="child" value="{{ child.pk }}"><input type="hidden" name="activity" value="sleep">
+                <button class="btn btn-sm btn-outline-primary"><i class="icon-sleep" aria-hidden="true"></i> {% trans "Sleep" %}</button>
+            </form>
+        {% endif %}
+        {% if perms.core.add_tummytime %}
+            <form method="post" action="{% url 'core:timer-add-quick' %}" class="d-inline">
+                {% csrf_token %}<input type="hidden" name="child" value="{{ child.pk }}"><input type="hidden" name="activity" value="tummytime">
+                <button class="btn btn-sm btn-outline-primary"><i class="icon-tummytime" aria-hidden="true"></i> {% trans "Tummy Time" %}</button>
+            </form>
+        {% endif %}
+    </div>
+</div>

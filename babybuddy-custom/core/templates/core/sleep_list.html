@@ -1,0 +1,22 @@
+{% extends 'babybuddy/page.html' %}
+{% load static datetime duration i18n %}
+{% block title %}{% trans "Sleep" %}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">{% trans "Sleep" %}</li>{% endblock %}
+{% block content %}
+<section class="tower-record-page">
+  <header class="tower-record-page__header"><div><h1>睡眠记录</h1></div><div class="tower-record-page__actions">{% if perms.core.add_sleep %}<a href="{% url 'core:sleep-add' %}" class="tower-action-button"><i class="icon-sleep" aria-hidden="true"></i>记录睡眠</a>{% endif %}</div></header>
+  {% include 'babybuddy/filter.html' %}
+  <div class="tower-record-list">
+  {% for sleep in object_list %}
+    <article class="tower-record-row tower-record-row--sleep">
+      <div class="tower-record-row__time"><i class="icon-sleep" aria-hidden="true"></i><time>{{ sleep.start|datetime_short }}</time></div>
+      <div class="tower-record-row__body"><strong>睡眠{% if sleep.nap %} · 小睡{% endif %}</strong><span>{{ sleep.duration|duration_string }} · {{ sleep.end|datetime_short }}</span>{% if sleep.notes %}<span>{{ sleep.notes }}</span>{% endif %}</div>
+      <div class="tower-record-row__tools">{% if perms.core.change_sleep %}<a href="{% url 'core:sleep-update' sleep.id %}" class="tower-icon-button tower-icon-button--edit" aria-label="编辑睡眠记录"><i class="icon-update" aria-hidden="true"></i></a>{% endif %}{% if perms.core.delete_sleep %}<button type="button" class="tower-icon-button tower-icon-button--delete" data-record-delete="{% url 'core:sleep-delete' sleep.id %}" aria-label="删除睡眠记录"><i class="icon-delete" aria-hidden="true"></i></button>{% endif %}</div>
+    </article>
+  {% empty %}<p class="tower-record-empty">暂无睡眠记录</p>{% endfor %}
+  </div>
+  {% include 'babybuddy/paginator.html' %}
+</section>
+{% include 'control_tower/partials/record_delete_dialog.html' %}
+{% endblock %}
+{% block javascript %}<script src="{% static 'control_tower/records.js' %}"></script>{% endblock %}

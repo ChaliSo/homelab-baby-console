@@ -1,0 +1,26 @@
+{% load care_icons i18n %}
+<aside class="dashboard-timeline-panel" aria-label="今日时间线">
+    <header class="dashboard-timeline-header">
+        <div>
+            <p>今天</p>
+            <h2>今日记录</h2>
+        </div>
+        <a href="{% url 'core:timeline' %}?child={{ object.slug }}" class="dashboard-text-link">全部记录</a>
+    </header>
+    {% if today_timeline %}
+        <ol class="dashboard-timeline-list">
+            {% for event in today_timeline %}
+                <li class="dashboard-timeline-row dashboard-timeline-row--{{ event.kind }}">
+                    <time datetime="{{ event.time|date:'c' }}">{{ event.time|time:"H:i" }}</time>
+                    <span class="dashboard-timeline-marker" aria-hidden="true"></span>
+                    <div class="dashboard-timeline-content">
+                        <span class="dashboard-timeline-icon">{% care_icon event.icon %}</span>
+                        <button type="button" class="dashboard-timeline-edit" data-record-kind="{{ event.kind }}" data-record-id="{{ event.record_id }}" data-record-fallback="{{ event.href }}"><strong>{{ event.title }}</strong><small>{{ event.details }}</small></button>
+                    </div>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="dashboard-empty-state">今日暂无记录</p>
+    {% endif %}
+</aside>

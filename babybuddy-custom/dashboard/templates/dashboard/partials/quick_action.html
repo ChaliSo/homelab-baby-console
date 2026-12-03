@@ -1,0 +1,19 @@
+{% load care_icons i18n %}
+<button class="dashboard-quick-action dashboard-quick-action--{{ action.kind }}"
+        type="button"
+        data-quick-record-open="{{ action.dialog_kind }}"
+        {% if action.preset_amount %}data-preset-amount="{{ action.preset_amount }}"{% endif %}
+        {% if action.preset_feeding_type %}data-preset-feeding-type="{{ action.preset_feeding_type }}"{% endif %}
+        {% if action.preset_name %}data-preset-name="{{ action.preset_name }}"{% endif %}
+        {% if action.preset_diaper_type %}data-preset-diaper-type="{{ action.preset_diaper_type }}"{% endif %}>
+    <span class="dashboard-quick-action-icon" aria-hidden="true">
+        {% if action.kind == 'solid_food' or action.kind == 'milk' %}
+            {% care_icon "feeding" %}
+        {% elif action.kind == 'supplement' %}
+            {% care_icon "medication" %}
+        {% else %}
+            {% care_icon "diaperchange" %}
+        {% endif %}
+    </span>
+    <span class="dashboard-quick-action-label">{{ action.label }}</span>
+</button>

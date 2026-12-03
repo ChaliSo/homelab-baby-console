@@ -1,0 +1,17 @@
+.git*
+.venv*
+.env*
+node_modules
+data
+media
+output
+static
+docs
+__pycache__
+**/__pycache__
+**/.DS_Store
+**/*.db
+**/*.sqlite*
+**/*.log
+screenshot.png
+screenshot_mobile.png

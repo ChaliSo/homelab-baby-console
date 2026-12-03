@@ -1,0 +1,27 @@
+{% load care_icons %}
+<section class="sleep-focus{% if control_tower.sleep.is_daytime %} sleep-focus--daytime{% endif %}" data-sleep-focus data-started-at="{{ control_tower.sleep.started_at }}" data-child-id="{{ object.pk }}">
+    <div class="sleep-focus__glow" aria-hidden="true"></div>
+    <div class="sleep-focus__content">
+        <p class="sleep-focus__eyebrow">{{ control_tower.display_name }}{{ control_tower.sleep.eyebrow }}</p>
+        <h1>{{ control_tower.sleep.label }}</h1>
+        <time class="sleep-focus__clock" data-sleep-clock>00:00:00</time>
+        <button type="button" class="sleep-focus__start sleep-focus__start--edit" data-sleep-start-edit>开始于 <span data-sleep-start-label>{{ control_tower.sleep.started_label }}</span><i class="icon-update" aria-hidden="true"></i></button>
+        <div class="sleep-focus__actions">
+            <button type="button" class="sleep-focus__action" data-night-feeding>{% care_icon "feeding" %}迷糊奶</button>
+            <button type="button" class="sleep-focus__action" data-night-diaper>{% care_icon "diaperchange" %}换尿片</button>
+            <button type="button" class="sleep-focus__action sleep-focus__action--stop" data-sleep-stop>{% care_icon "sleep" %}结束睡眠</button>
+        </div>
+        <button type="button" class="sleep-focus__back" data-dashboard-return>返回看板</button>
+    </div>
+    <svg class="sleep-focus__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15.4A8 8 0 0 1 8.6 5 8 8 0 1 0 19 15.4Z" fill="currentColor"/></svg>
+    <svg class="sleep-focus__star" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" fill="currentColor"/></svg>
+</section>
+<dialog class="sleep-start-dialog" data-sleep-start-dialog>
+    <form method="dialog" class="sleep-start-dialog__body" data-sleep-start-form>
+        <button type="button" class="sleep-start-dialog__close" data-sleep-start-close aria-label="关闭">×</button>
+        <p>睡眠记录</p><h2>调整开始时间</h2><span>用于补记忘记按下开始的时刻；不会结束当前睡眠。</span>
+        <label>开始于 <input type="datetime-local" value="{{ control_tower.sleep.started_input }}" data-sleep-start-input></label>
+        <small data-sleep-start-error hidden></small>
+        <button type="submit" class="sleep-start-dialog__save">保存开始时间</button>
+    </form>
+</dialog>

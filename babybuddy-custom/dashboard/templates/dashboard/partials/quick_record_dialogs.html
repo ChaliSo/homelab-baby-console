@@ -1,0 +1,78 @@
+<dialog class="quick-record-dialog" data-quick-record-dialog="milk" aria-labelledby="quick-record-milk-title">
+    <form method="post" action="{% url 'dashboard:dashboard-quick-record' object.slug %}" data-quick-record-form>
+        {% csrf_token %}
+        <input type="hidden" name="record_type" value="milk">
+        <button type="button" class="quick-record-dialog__close" data-quick-record-close aria-label="关闭">×</button>
+        <h2 id="quick-record-milk-title">记录奶量</h2>
+        <p class="quick-record-error" data-quick-record-error role="alert" tabindex="-1" hidden></p>
+        <div class="quick-record-options">
+            {% for amount in milk_amount_options %}
+                <button type="button" data-quick-amount="{{ amount }}">{{ amount }}</button>
+            {% endfor %}
+        </div>
+        <label>奶量
+            <span class="quick-record-input-unit"><input name="amount" inputmode="decimal" required><span>ml</span></span>
+        </label>
+        <input type="hidden" name="amount_unit" value="ml">
+        <label>奶种
+            <select name="feeding_type">
+                <option value="formula">配方奶</option>
+                <option value="breast milk">瓶喂母乳</option>
+                <option value="fortified breast milk">强化母乳</option>
+            </select>
+        </label>
+        <label>时间 <input type="datetime-local" name="time" value="{{ quick_record_default_time }}"></label>
+        <p class="quick-record-hint">按账户时区 {{ quick_record_timezone }} 记录</p>
+        <button class="quick-record-submit" type="submit">确认记录</button>
+    </form>
+</dialog>
+
+{% include "dashboard/partials/solid_food_record_dialog.html" %}
+
+<dialog class="quick-record-dialog" data-quick-record-dialog="supplement" aria-labelledby="quick-record-supplement-title">
+    <form method="post" action="{% url 'dashboard:dashboard-quick-record' object.slug %}" data-quick-record-form>
+        {% csrf_token %}
+        <input type="hidden" name="record_type" value="supplement">
+        <button type="button" class="quick-record-dialog__close" data-quick-record-close aria-label="关闭">×</button>
+        <h2 id="quick-record-supplement-title">记录保健品</h2>
+        <p class="quick-record-error" data-quick-record-error role="alert" tabindex="-1" hidden></p>
+        <div class="quick-record-options">
+            {% for name in supplement_names %}
+                <button type="button" data-quick-supplement="{{ name }}">{{ name }}</button>
+            {% endfor %}
+        </div>
+        <label>名称 <input name="name" maxlength="255" required></label>
+        <div class="quick-record-split">
+            <label>剂量 <input name="dosage" inputmode="decimal" value="1"></label>
+            <label>单位
+                <select name="dosage_unit">
+                    <option value="capsules">粒</option>
+                    <option value="sachets">袋</option>
+                    <option value="drops">滴</option>
+                    <option value="ml">ml</option>
+                    <option value="tablets">片</option>
+                </select>
+            </label>
+        </div>
+        <label>时间 <input type="datetime-local" name="time" value="{{ quick_record_default_time }}"></label>
+        <p class="quick-record-hint">按账户时区 {{ quick_record_timezone }} 记录</p>
+        <button class="quick-record-submit" type="submit">确认记录</button>
+    </form>
+</dialog>
+
+<dialog class="quick-record-dialog" data-quick-record-dialog="diaper" aria-labelledby="quick-record-diaper-title">
+    <form method="post" action="{% url 'dashboard:dashboard-quick-record' object.slug %}" data-quick-record-form>
+        {% csrf_token %}
+        <input type="hidden" name="record_type" value="diaper">
+        <button type="button" class="quick-record-dialog__close" data-quick-record-close aria-label="关闭">×</button>
+        <h2 id="quick-record-diaper-title">记录换尿片</h2>
+        <p class="quick-record-error" data-quick-record-error role="alert" tabindex="-1" hidden></p>
+        <label>时间 <input type="datetime-local" name="time" value="{{ quick_record_default_time }}"></label>
+        <p class="quick-record-hint">按账户时区 {{ quick_record_timezone }} 记录</p>
+        <div class="quick-record-diaper-options">
+            <button type="submit" name="diaper_type" value="wet">小便</button>
+            <button type="submit" name="diaper_type" value="solid">大便</button>
+            <button type="submit" name="diaper_type" value="mixed">大小便</button>
+        </div>
+    </form>
+</dialog>

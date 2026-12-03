@@ -1,0 +1,15 @@
+{% extends 'babybuddy/page.html' %}
+{% load static datetime i18n %}
+{% block title %}{% trans "Diaper Changes" %}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">{% trans "Diaper Changes" %}</li>{% endblock %}
+{% block content %}
+<section class="tower-record-page">
+  <header class="tower-record-page__header"><h1>尿片记录</h1><div class="tower-record-page__actions">{% if perms.core.add_diaperchange %}<a href="{% url 'core:diaperchange-add' %}" class="tower-action-button"><i class="icon-diaperchange" aria-hidden="true"></i>记录尿片</a>{% endif %}</div></header>
+  {% include 'babybuddy/filter.html' %}
+  <div class="tower-record-list">{% for change in object_list %}
+    <article class="tower-record-row tower-record-row--diaper"><div class="tower-record-row__time"><i class="icon-diaperchange" aria-hidden="true"></i><time>{{ change.time|datetime_short }}</time></div><div class="tower-record-row__body"><strong>更换尿片</strong><span>{% if change.wet %}湿尿片{% endif %}{% if change.wet and change.solid %} · {% endif %}{% if change.solid %}有排便{% endif %}{% if not change.wet and not change.solid %}已记录{% endif %}{% if change.color %} · {{ change.get_color_display }}{% endif %}</span>{% if change.notes %}<span>{{ change.notes }}</span>{% endif %}</div><div class="tower-record-row__tools">{% if perms.core.change_diaperchange %}<a href="{% url 'core:diaperchange-update' change.id %}" class="tower-icon-button tower-icon-button--edit" aria-label="编辑尿片记录"><i class="icon-update" aria-hidden="true"></i></a>{% endif %}{% if perms.core.delete_diaperchange %}<button type="button" class="tower-icon-button tower-icon-button--delete" data-record-delete="{% url 'core:diaperchange-delete' change.id %}" aria-label="删除尿片记录"><i class="icon-delete" aria-hidden="true"></i></button>{% endif %}</div></article>
+  {% empty %}<p class="tower-record-empty">暂无尿片记录</p>{% endfor %}</div>
+  {% include 'babybuddy/paginator.html' %}
+</section>{% include 'control_tower/partials/record_delete_dialog.html' %}
+{% endblock %}
+{% block javascript %}<script src="{% static 'control_tower/records.js' %}"></script>{% endblock %}

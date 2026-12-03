@@ -1,0 +1,63 @@
+{% extends 'babybuddy/page.html' %}
+{% load i18n widget_tweaks babybuddy %}
+{% block title %}{% trans "User Settings" %}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item">设置</li><li class="breadcrumb-item active">偏好与家庭</li>{% endblock %}
+{% block content %}
+<main class="settings-workspace">
+    <aside class="settings-workspace__nav" aria-label="设置导航">
+        <div><p>设置</p><h1>家庭控制台</h1></div>
+        <nav>
+            <a href="#preferences" class="is-active"><i class="icon-user" aria-hidden="true"></i>偏好</a>
+            <a href="#family"><i class="icon-child" aria-hidden="true"></i>家庭与宝宝</a>
+            <a href="#dashboard"><i class="icon-dashboard" aria-hidden="true"></i>控制台</a>
+            <a href="#integrations"><i class="icon-source" aria-hidden="true"></i>集成与访问</a>
+            <a href="#account"><i class="icon-lock" aria-hidden="true"></i>账户与安全</a>
+        </nav>
+    </aside>
+    <form class="settings-workspace__content" role="form" method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger" role="alert"><strong>{% trans "Error" %}</strong>: {{ form.non_field_errors|join:", " }}</div>{% elif form.errors %}<div class="alert alert-danger" role="alert"><strong>{% trans "Error" %}</strong>: {% trans "Some fields have errors. See below for details." %}</div>{% endif %}
+        <section id="preferences" class="settings-panel">
+            <header><p>个人偏好</p><h2>使用方式</h2><span>主题、语言与时区会在所有页面同步应用。</span></header>
+            <div class="settings-fieldset">
+                <div class="form-group row">{% with form_user.first_name as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_user.last_name as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_user.email as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.language as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.theme as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.timezone as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+            </div>
+        </section>
+        <section id="family" class="settings-panel">
+            <header><p>家庭与宝宝</p><h2>宝宝资料</h2><span>管理宝宝、新增档案，以及在控制台上显示的家庭内容。</span></header>
+            <div class="settings-link-grid">
+                {% if perms.core.view_child %}<a href="{% url 'core:child-list' %}"><i class="icon-child" aria-hidden="true"></i><span><strong>管理宝宝</strong><small>查看、编辑或切换宝宝档案</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+                {% if perms.core.add_child %}<a href="{% url 'core:child-add' %}"><i class="icon-add" aria-hidden="true"></i><span><strong>新增宝宝</strong><small>建立新的宝宝档案</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+                <a href="{% url 'control_tower:memory-photos' %}"><i class="icon-camera" aria-hidden="true"></i><span><strong>照片回忆</strong><small>上传、启用照片，并在控制台回看</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>
+            </div>
+        </section>
+        <section id="dashboard" class="settings-panel">
+            <header><p>控制台</p><h2>首页与记录</h2><span>控制首页数据刷新和快捷记录的展示方式。</span></header>
+            <div class="settings-fieldset">
+                <div class="form-group row">{% with form_settings.dashboard_refresh_rate as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.dashboard_hide_empty as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.dashboard_hide_age as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+                <div class="form-group row">{% with form_settings.pagination_count as field %}{% include 'babybuddy/form_field.html' %}{% endwith %}</div>
+            </div>
+        </section>
+        <section id="integrations" class="settings-panel">
+            <header><p>集成与访问</p><h2>Home Assistant 与 API</h2><span>API Key 供已配置的家庭自动化读取；请勿分享给陌生设备。</span></header>
+            <div class="settings-api-key"><div><small>{% trans "Key" %}</small><samp>{{ user.settings.api_key }}</samp></div><button type="submit" name="api_key_regenerate" class="tower-icon-button tower-icon-button--delete" aria-label="重新生成 API Key"><i class="icon-refresh" aria-hidden="true"></i></button></div>
+        </section>
+        <section id="account" class="settings-panel">
+            <header><p>账户与安全</p><h2>登录与设备</h2><span>管理密码和用于访问家庭控制台的设备。</span></header>
+            <div class="settings-link-grid">
+                <a href="{% url 'babybuddy:user-password' %}"><i class="icon-lock" aria-hidden="true"></i><span><strong>修改密码</strong><small>更新当前账户的登录密码</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>
+                <a href="{% url 'babybuddy:user-add-device' %}"><i class="icon-add" aria-hidden="true"></i><span><strong>添加设备</strong><small>为新的家庭设备建立访问方式</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>
+                {% if request.user.is_staff %}<a href="{% url 'babybuddy:router-settings' %}"><i class="icon-source" aria-hidden="true"></i><span><strong>消息路由</strong><small>路由、通道、Agent 与发布审计</small></span><i class="icon-angle-right" aria-hidden="true"></i></a><a href="{% url 'babybuddy:site_settings' %}"><i class="icon-list" aria-hidden="true"></i><span><strong>站点维护</strong><small>管理员设置与数据维护</small></span><i class="icon-angle-right" aria-hidden="true"></i></a>{% endif %}
+            </div>
+        </section>
+        <div class="settings-workspace__save"><input type="hidden" name="next" value="{% url 'babybuddy:user-settings' %}"><button type="submit" name="save_settings" class="tower-action-button">保存设置</button></div>
+    </form>
+</main>
+{% endblock %}

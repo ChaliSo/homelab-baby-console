@@ -1,0 +1,11 @@
+<dialog class="tower-delete-dialog" data-record-delete-dialog>
+    <form method="dialog" class="tower-delete-dialog__inner">
+        <h2>删除这条记录？</h2>
+        <p>删除后无法从看板中恢复。请确认这是需要移除的记录。</p>
+        <div class="tower-delete-dialog__actions">
+            <button type="button" class="tower-action-button" data-record-delete-cancel>取消</button>
+            <button type="button" class="tower-action-button tower-icon-button--delete" data-record-delete-confirm>删除记录</button>
+        </div>
+    </form>
+</dialog>
+<form method="post" class="d-none" data-record-delete-form>{% csrf_token %}</form>

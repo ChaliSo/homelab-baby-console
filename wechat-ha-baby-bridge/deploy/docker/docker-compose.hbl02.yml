@@ -1,0 +1,89 @@
+name: homelab-hbl02
+
+x-hbl02-babybuddy-environment: &hbl02-babybuddy-environment
+  SECRET_KEY: hbl02-local-only-secret-key
+  DB_NAME: /config/data/db.sqlite3
+  HBL02_BABY_BUDDY_TOKEN: hbl02-babybuddy-local-token-0000000000
+
+services:
+  babybuddy:
+    profiles: ["hbl02"]
+    build:
+      context: ../../../babybuddy-custom
+      dockerfile: Dockerfile
+    environment:
+      <<: *hbl02-babybuddy-environment
+    volumes:
+      - hbl02-babybuddy-data:/config
+    ports:
+      - "127.0.0.1:18000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python3",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/', timeout=3)",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+      start_period: 15s
+
+  babybuddy-seed:
+    profiles: ["hbl02"]
+    build:
+      context: ../../../babybuddy-custom
+      dockerfile: Dockerfile
+    entrypoint: ["python3", "/app/www/public/manage.py"]
+    command: ["seed_hbl02_integration", "--settings=babybuddy.settings.base"]
+    environment:
+      <<: *hbl02-babybuddy-environment
+      DJANGO_SETTINGS_MODULE: babybuddy.settings.base
+    volumes:
+      - hbl02-babybuddy-data:/config
+    depends_on:
+      babybuddy:
+        condition: service_healthy
+    restart: "no"
+
+  weixin-ha-bridge:
+    profiles: ["hbl02"]
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.bridge
+    environment:
+      BRIDGE_RUNTIME_MODE: development
+      BRIDGE_MESSAGE_CHANNEL: fake
+      BRIDGE_FAKE_CHANNEL_INGRESS_TOKEN: hbl02-fake-channel-local-token
+      BRIDGE_ALLOWED_MESSAGE_USER_IDS: '["hbl02-caregiver"]'
+      BRIDGE_DATABASE_URL: sqlite:////var/lib/weixin-ha-bridge/bridge.db
+      BRIDGE_BABY_BUDDY_BASE_URL: http://babybuddy:8000
+      BRIDGE_BABY_BUDDY_TOKEN: hbl02-babybuddy-local-token-0000000000
+      BRIDGE_BABY_BUDDY_CHILD_ID: "1"
+      BRIDGE_BABY_BUDDY_TIMEOUT_SECONDS: "2"
+      BRIDGE_ROUTER_CONFIG_ENABLED: "true"
+      BRIDGE_TIMEZONE: Asia/Shanghai
+    volumes:
+      - hbl02-bridge-data:/var/lib/weixin-ha-bridge
+    ports:
+      - "127.0.0.1:18080:8080"
+    depends_on:
+      babybuddy-seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ready', timeout=3)",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  hbl02-babybuddy-data:
+  hbl02-bridge-data:

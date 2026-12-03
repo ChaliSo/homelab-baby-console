@@ -1,0 +1,40 @@
+services:
+  weixin-ha-bridge:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.bridge
+    environment:
+      BRIDGE_RUNTIME_MODE: development
+      BRIDGE_DATABASE_URL: sqlite:////var/lib/weixin-ha-bridge/bridge.db
+    volumes:
+      - bridge-test-data:/var/lib/weixin-ha-bridge
+    ports:
+      - "127.0.0.1:18080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ready', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+  agent-runner:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.agent-runner
+    environment:
+      AGENT_ANTIGRAVITY_WORKSPACE: /var/lib/agent-runner/workspace
+      AGENT_AGENT_HOME: /var/lib/agent-runner/home
+    volumes:
+      - agent-test-data:/var/lib/agent-runner
+    ports:
+      - "127.0.0.1:18081:8081"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  bridge-test-data:
+  agent-test-data:

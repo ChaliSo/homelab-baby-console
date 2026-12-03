@@ -1,0 +1,25 @@
+services:
+  weixin-ha-bridge:
+    image: local/homelab-baby-console/bridge:0.1.0-rc.1
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.bridge
+    restart: unless-stopped
+    env_file:
+      - ./secrets/bridge.env
+    environment:
+      BRIDGE_RUNTIME_MODE: production
+      BRIDGE_DATABASE_URL: sqlite:////var/lib/weixin-ha-bridge/bridge.db
+    volumes:
+      - bridge-data:/var/lib/weixin-ha-bridge
+      - ./secrets:/run/secrets:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ready', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+volumes:
+  bridge-data:

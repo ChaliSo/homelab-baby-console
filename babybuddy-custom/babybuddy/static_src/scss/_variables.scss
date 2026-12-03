@@ -1,0 +1,65 @@
+@use 'sass:color';
+
+// Theme variables.
+
+// Color system
+
+$white: #fff;
+$gray-100: #f8f9fa;
+$gray-200: #e9ecef;
+$gray-300: #dee2e6;
+$gray-400: #ced4da;
+$gray-500: #adb5bd;
+$gray-600: #6c757d;
+$gray-700: #495057;
+$gray-800: #343a40;
+$gray-900: #212529;
+$black: #000;
+
+$primary: #6f8b7b;
+$danger: #b66f5a;
+$error: $danger;
+$secondary: #7b91a2;
+$warning: #c69a52;
+$success: #769b86;
+$debug: #91a8b2;
+$info: #738d9d;
+$light: #fbfcfb;
+$dark: #34414b;
+
+// Breadcrumbs
+
+$breadcrumb-padding-y: 0.75rem;
+$breadcrumb-padding-x: 1rem;
+
+// Carousels
+
+$carousel-dark-control-icon-filter: none;
+
+// Components
+
+$border-color: #dce4e5;
+$component-active-color: $light;
+$component-active-bg: $primary;
+
+// Links
+
+$link-color: #607f8e;
+$link-decoration: none;
+$link-hover-color: color.adjust($link-color, $lightness: -15%);
+
+// Tables
+
+$table-cell-padding-y: 0.75rem;
+$table-cell-padding-x: 0.75rem;
+$table-striped-bg: $dark;
+
+// Family-care interface geometry.
+$border-radius: .875rem;
+$border-radius-sm: .625rem;
+$border-radius-lg: 1rem;
+$border-radius-xl: 1.25rem;
+$btn-border-radius: .625rem;
+$card-border-radius: .875rem;
+$input-border-radius: .625rem;
+$dropdown-border-radius: .875rem;

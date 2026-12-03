@@ -1,0 +1,25 @@
+ARG NODE_BASE_IMAGE=node:24.0.0-bookworm-slim
+ARG BABYBUDDY_RUNTIME_IMAGE
+
+FROM ${NODE_BASE_IMAGE} AS assets
+WORKDIR /src
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY . .
+RUN ./node_modules/.bin/gulp build \
+    && mkdir /out \
+    && tar \
+        --exclude='./node_modules' \
+        --exclude='./.git' \
+        --exclude='./.venv*' \
+        --exclude='./data' \
+        -cf - . | tar -xf - -C /out
+
+# Operational fallback for a NAS that cannot complete a registry pull. The
+# caller must pass the immutable image ID of the currently verified runtime.
+FROM ${BABYBUDDY_RUNTIME_IMAGE}
+ARG SOURCE_DATE_EPOCH=0
+COPY --from=assets --chown=abc:abc /out /app/www/public
+WORKDIR /app/www/public
+RUN SECRET_KEY=build-static-assets \
+    python manage.py collectstatic --noinput --settings=babybuddy.settings.base

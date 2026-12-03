@@ -1,0 +1,7 @@
+{
+  "get_updates_buf": "opaque-cursor-2",
+  "msgs": [
+    {"message_id": 1, "message_type": 1, "from_user_id": "mom@im.wechat", "context_token": "secret-context", "item_list": [{"type": 1, "text_item": {"text": "绑定"}}]},
+    {"message_id": 2, "message_type": 1, "from_user_id": "group@im.wechat", "group_id": "group-id", "context_token": "group-context", "item_list": [{"type": 1, "text_item": {"text": "ignored"}}]}
+  ]
+}

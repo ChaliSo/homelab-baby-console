@@ -1,0 +1,14 @@
+{% load duration i18n %}
+<article class="care-data-card care-data-card-{{ card.accent }}">
+    <div class="care-data-card-header"><span class="care-data-icon"><i class="icon-{{ card.icon }}" aria-hidden="true"></i></span><span><small>{{ card.period_label }}</small><strong>{{ card.title }}</strong></span></div>
+    {% if card.latest %}
+        <div class="care-data-value">{{ card.latest_time|time }}</div>
+        <p>{% if card.latest.details %}{{ card.latest.details|join:", " }}{% else %}{% trans "Latest record" %}{% endif %}</p>
+    {% elif card.duration %}
+        <div class="care-data-value">{{ card.value|duration_string }}</div>
+        <p>{% if card.is_average %}{% trans "Daily average" %}{% else %}{% trans "Accumulated today" %}{% endif %}</p>
+    {% else %}
+        <div class="care-data-value">{{ card.value|floatformat:"-1" }} <em>{{ card.unit }}</em></div>
+        <p>{% if card.is_average %}{% trans "Daily average" %}{% else %}{% trans "Accumulated today" %}{% endif %}</p>
+    {% endif %}
+</article>

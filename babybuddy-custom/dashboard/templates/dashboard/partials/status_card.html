@@ -1,0 +1,9 @@
+{% load care_icons %}
+<article class="dashboard-status-card dashboard-status-card--{{ card.kind }}">
+    <div class="dashboard-card-heading">
+        <span class="dashboard-icon-box">{% care_icon card.icon %}</span>
+        <h2>{{ card.title }}</h2>
+    </div>
+    <p class="dashboard-status-value{% if card.is_text_status %} dashboard-status-value--text{% endif %}">{{ card.value }}</p>
+    <p class="dashboard-card-meta">{{ card.meta }}</p>
+</article>

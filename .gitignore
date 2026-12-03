@@ -1,0 +1,39 @@
+.DS_Store
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.codegraph/
+codegraph.json
+.cache/
+dist/
+work/
+babybuddy-custom/output/
+
+# Local dependency and cache directories.
+node_modules/
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+
+# Runtime data and secrets.
+*.db
+*.sqlite
+.env
+.env.*
+!.env.example
+ssh-askpass*.sh
+
+# The reviewed Baby Buddy snapshot is tracked by the root repository. The old
+# nested metadata is retained locally only until the baseline is accepted.
+babybuddy-custom/.git-upstream/
+babybuddy-custom/static/
+
+# Superseded one-file prototype; the maintained implementation is the
+# `wechat-ha-baby-bridge/` package.
+wechat-ha_bridge/

@@ -1,0 +1,56 @@
+[project]
+name = "wechat-ha-baby-bridge"
+version = "0.1.0"
+description = "Deterministic and auditable family HomeLab message bridge"
+requires-python = ">=3.12,<3.13"
+license = "BSD-2-Clause"
+readme = "README.md"
+dependencies = [
+  "alembic>=1.14,<2",
+  "fastapi>=0.115,<1",
+  "cryptography>=48,<49",
+  "httpx>=0.28,<1",
+  "pydantic-settings>=2.6,<3",
+  "sqlalchemy>=2.0,<3",
+  "uvicorn[standard]>=0.32,<1",
+  "qrcode>=8,<9",
+]
+
+[dependency-groups]
+dev = [
+  "mypy>=1.13,<2",
+  "detect-secrets>=1.5,<2",
+  "pip-audit>=2.8,<3",
+  "pytest>=9.0.3,<10",
+  "pytest-cov>=6,<7",
+  "ruff>=0.8,<1",
+  "types-qrcode>=8,<9",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["apps/weixin_ha_bridge/src", "apps/agent_runner/src", "packages/common/src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/env.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["apps", "packages", "tests"]
+mypy_path = ["apps/weixin_ha_bridge/src", "apps/agent_runner/src", "packages/common/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["apps/weixin_ha_bridge/src", "apps/agent_runner/src", "packages/common/src"]
+addopts = [
+  "--cov=weixin_ha_bridge",
+  "--cov=agent_runner",
+  "--cov=homelab_common",
+  "--cov-report=term-missing:skip-covered",
+  "--cov-fail-under=80",
+]

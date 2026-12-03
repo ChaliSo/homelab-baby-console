@@ -1,0 +1,15 @@
+{% extends 'babybuddy/page.html' %}
+{% load static datetime i18n %}
+{% block title %}{% trans "Medication" %}{% endblock %}
+{% block breadcrumbs %}<li class="breadcrumb-item active" aria-current="page">{% trans "Medication" %}</li>{% endblock %}
+{% block content %}
+<section class="tower-record-page">
+  <header class="tower-record-page__header"><h1>用药记录</h1><div class="tower-record-page__actions">{% if perms.core.add_medication %}<a href="{% url 'core:medication-add' %}" class="tower-action-button"><i class="icon-medication" aria-hidden="true"></i>记录用药</a>{% endif %}</div></header>
+  {% include 'babybuddy/filter.html' %}
+  <div class="tower-record-list">{% for medication in object_list %}
+    <article class="tower-record-row tower-record-row--medication"><div class="tower-record-row__time"><i class="icon-medication" aria-hidden="true"></i><time>{{ medication.time|datetime_short }}</time></div><div class="tower-record-row__body"><strong>{{ medication.name }}</strong><span>{% if medication.dosage %}{{ medication.dosage }} {{ medication.get_dosage_unit_display }}{% else %}已记录用药{% endif %}{% if medication.next_dose_interval %} · 下次间隔 {{ medication.next_dose_interval }}{% endif %}</span>{% if medication.notes %}<span>{{ medication.notes }}</span>{% endif %}</div><div class="tower-record-row__tools">{% if perms.core.change_medication %}<a href="{% url 'core:medication-update' medication.id %}" class="tower-icon-button tower-icon-button--edit" aria-label="编辑用药记录"><i class="icon-update" aria-hidden="true"></i></a>{% endif %}{% if perms.core.delete_medication %}<button type="button" class="tower-icon-button tower-icon-button--delete" data-record-delete="{% url 'core:medication-delete' medication.id %}" aria-label="删除用药记录"><i class="icon-delete" aria-hidden="true"></i></button>{% endif %}</div></article>
+  {% empty %}<p class="tower-record-empty">暂无用药记录</p>{% endfor %}</div>
+  {% include 'babybuddy/paginator.html' %}
+</section>{% include 'control_tower/partials/record_delete_dialog.html' %}
+{% endblock %}
+{% block javascript %}<script src="{% static 'control_tower/records.js' %}"></script>{% endblock %}

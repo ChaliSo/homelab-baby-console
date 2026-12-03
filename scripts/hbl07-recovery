@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat >&2 <<'EOF'
+usage:
+  scripts/hbl07-recovery backup <babybuddy.db> <bridge.db> <backup-root>
+  scripts/hbl07-recovery verify <backup-set>
+  scripts/hbl07-recovery restore <backup-set> <babybuddy.db> <bridge.db>
+EOF
+  exit 2
+}
+
+reject_unsafe_path() {
+  case "$1" in
+    *"'"*|*$'\n'*) echo "unsupported quote or newline in path: $1" >&2; exit 2 ;;
+  esac
+}
+
+require_database() {
+  [[ -f "$1" ]] || { echo "database not found: $1" >&2; exit 1; }
+  [[ "$(sqlite3 "$1" "PRAGMA integrity_check;")" == "ok" ]] ||
+    { echo "SQLite integrity check failed: $1" >&2; exit 1; }
+}
+
+logical_hash() {
+  if command -v shasum >/dev/null 2>&1; then
+    LC_ALL=C sqlite3 "$1" ".dump" | shasum -a 256 | awk '{print $1}'
+  elif command -v sha256sum >/dev/null 2>&1; then
+    LC_ALL=C sqlite3 "$1" ".dump" | sha256sum | awk '{print $1}'
+  else
+    echo "SHA-256 tool not found" >&2
+    return 1
+  fi
+}
+
+baby_counts() {
+  sqlite3 -separator ',' "$1" \
+    "SELECT (SELECT count(*) FROM core_feeding),
+            (SELECT count(*) FROM core_sleep),
+            (SELECT count(*) FROM core_diaperchange);"
+}
+
+baby_router() {
+  sqlite3 -separator ',' "$1" \
+    "SELECT COALESCE(r.number, 0), COALESCE(r.checksum, 'none')
+       FROM babybuddy_routerconfig c
+       LEFT JOIN babybuddy_routerrevision r ON r.id = c.published_revision_id
+      WHERE c.key = 'default';"
+}
+
+bridge_counts() {
+  sqlite3 -separator ',' "$1" \
+    "SELECT (SELECT count(*) FROM idempotency_keys),
+            (SELECT count(*) FROM audit_events);"
+}
+
+bridge_router() {
+  sqlite3 -separator ',' "$1" \
+    "SELECT COALESCE(revision, 0), COALESCE(checksum, 'none')
+       FROM router_config_cache
+      WHERE key = 'published';"
+}
+
+manifest_value() {
+  awk -F= -v key="$2" '$1 == key {sub(/^[^=]*=/, ""); print; exit}' "$1"
+}
+
+write_manifest() {
+  local baby_db=$1 bridge_db=$2 manifest=$3
+  {
+    printf 'format=hbl07-v1\n'
+    printf 'created_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'babybuddy_logical_sha256=%s\n' "$(logical_hash "$baby_db")"
+    printf 'bridge_logical_sha256=%s\n' "$(logical_hash "$bridge_db")"
+    printf 'babybuddy_records=%s\n' "$(baby_counts "$baby_db")"
+    printf 'babybuddy_router=%s\n' "$(baby_router "$baby_db")"
+    printf 'bridge_records=%s\n' "$(bridge_counts "$bridge_db")"
+    printf 'bridge_router=%s\n' "$(bridge_router "$bridge_db")"
+  } >"$manifest"
+}
+
+verify_pair() {
+  local baby_db=$1 bridge_db=$2 manifest=$3
+  require_database "$baby_db"
+  require_database "$bridge_db"
+
+  [[ "$(manifest_value "$manifest" format)" == "hbl07-v1" ]] ||
+    { echo "unsupported recovery manifest" >&2; exit 1; }
+  [[ "$(logical_hash "$baby_db")" == "$(manifest_value "$manifest" babybuddy_logical_sha256)" ]] ||
+    { echo "Baby Buddy logical hash mismatch" >&2; exit 1; }
+  [[ "$(logical_hash "$bridge_db")" == "$(manifest_value "$manifest" bridge_logical_sha256)" ]] ||
+    { echo "Bridge logical hash mismatch" >&2; exit 1; }
+  [[ "$(baby_counts "$baby_db")" == "$(manifest_value "$manifest" babybuddy_records)" ]] ||
+    { echo "Baby Buddy record counts mismatch" >&2; exit 1; }
+  [[ "$(baby_router "$baby_db")" == "$(manifest_value "$manifest" babybuddy_router)" ]] ||
+    { echo "Baby Buddy router revision mismatch" >&2; exit 1; }
+  [[ "$(bridge_counts "$bridge_db")" == "$(manifest_value "$manifest" bridge_records)" ]] ||
+    { echo "Bridge idempotency/audit counts mismatch" >&2; exit 1; }
+  [[ "$(bridge_router "$bridge_db")" == "$(manifest_value "$manifest" bridge_router)" ]] ||
+    { echo "Bridge last-known-good revision mismatch" >&2; exit 1; }
+}
+
+backup_pair() {
+  local baby_source=$1 bridge_source=$2 backup_root=$3
+  reject_unsafe_path "$baby_source"
+  reject_unsafe_path "$bridge_source"
+  reject_unsafe_path "$backup_root"
+  require_database "$baby_source"
+  require_database "$bridge_source"
+
+  local started timestamp backup_set
+  started=$(date +%s)
+  timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+  backup_set="${backup_root%/}/hbl07-${timestamp}-$$"
+  mkdir -p "$backup_set"
+  sqlite3 "$baby_source" ".backup '$backup_set/babybuddy.sqlite3'"
+  sqlite3 "$bridge_source" ".backup '$backup_set/bridge.sqlite3'"
+  write_manifest "$backup_set/babybuddy.sqlite3" "$backup_set/bridge.sqlite3" \
+    "$backup_set/manifest.env"
+  verify_pair "$backup_set/babybuddy.sqlite3" "$backup_set/bridge.sqlite3" \
+    "$backup_set/manifest.env"
+  printf 'HBL07_BACKUP_SET=%s\n' "$backup_set"
+  printf 'HBL07_BACKUP_SECONDS=%s\n' "$(( $(date +%s) - started ))"
+}
+
+verify_set() {
+  local backup_set=$1
+  verify_pair "$backup_set/babybuddy.sqlite3" "$backup_set/bridge.sqlite3" \
+    "$backup_set/manifest.env"
+  printf 'HBL07_VERIFY=ok\n'
+}
+
+restore_pair() {
+  local backup_set=$1 baby_target=$2 bridge_target=$3
+  reject_unsafe_path "$backup_set"
+  reject_unsafe_path "$baby_target"
+  reject_unsafe_path "$bridge_target"
+  verify_set "$backup_set" >/dev/null
+  mkdir -p "$(dirname "$baby_target")" "$(dirname "$bridge_target")"
+
+  local started timestamp
+  started=$(date +%s)
+  timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+  if [[ -f "$baby_target" ]]; then
+    sqlite3 "$baby_target" ".backup '$baby_target.pre-restore-$timestamp'"
+  fi
+  if [[ -f "$bridge_target" ]]; then
+    sqlite3 "$bridge_target" ".backup '$bridge_target.pre-restore-$timestamp'"
+  fi
+  sqlite3 "$baby_target" ".restore '$backup_set/babybuddy.sqlite3'"
+  sqlite3 "$bridge_target" ".restore '$backup_set/bridge.sqlite3'"
+  verify_pair "$baby_target" "$bridge_target" "$backup_set/manifest.env"
+  printf 'HBL07_RESTORE=ok\n'
+  printf 'HBL07_RESTORE_SECONDS=%s\n' "$(( $(date +%s) - started ))"
+}
+
+case "${1:-}" in
+  backup) [[ $# -eq 4 ]] || usage; backup_pair "$2" "$3" "$4" ;;
+  verify) [[ $# -eq 2 ]] || usage; verify_set "$2" ;;
+  restore) [[ $# -eq 4 ]] || usage; restore_pair "$2" "$3" "$4" ;;
+  *) usage ;;
+esac
